@@ -6,7 +6,7 @@
 
 
 [![Documentation](https://img.shields.io/badge/docs-quic--go.net-red?style=flat)](https://quic-go.net/docs/)
-[![PkgGoDev](https://pkg.go.dev/badge/github.com/quic-go/quic-go)](https://pkg.go.dev/github.com/quic-go/quic-go)
+[![PkgGoDev](https://pkg.go.dev/badge/github.com/AdmrlOS/quic-go)](https://pkg.go.dev/github.com/AdmrlOS/quic-go)
 [![Code Coverage](https://img.shields.io/codecov/c/github/quic-go/quic-go/master.svg?style=flat-square)](https://codecov.io/gh/quic-go/quic-go/)
 [![Fuzzing Status](https://oss-fuzz-build-logs.storage.googleapis.com/badges/quic-go.svg)](https://introspector.oss-fuzz.com/project-profile?project=quic-go)
 
@@ -70,8 +70,78 @@ quic-go always aims to support the latest two Go releases.
 
 ## Contributing
 
-We are always happy to welcome new contributors! We have a number of self-contained issues that are suitable for first-time contributors, they are tagged with [help wanted](https://github.com/quic-go/quic-go/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). If you have any questions, please feel free to reach out by opening an issue or leaving a comment.
+We are always happy to welcome new contributors! We have a number of self-contained issues that are suitable for first-time contributors, they are tagged with [help wanted](https://github.com/AdmrlOS/quic-go/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). If you have any questions, please feel free to reach out by opening an issue or leaving a comment.
 
 ## License
 
-The code is licensed under the MIT license. The logo and brand assets are excluded from the MIT license. See [assets/LICENSE.md](https://github.com/quic-go/quic-go/tree/master/assets/LICENSE.md) for the full usage policy and details.
+The code is licensed under the MIT license. The logo and brand assets are excluded from the MIT license. See [assets/LICENSE.md](https://github.com/AdmrlOS/quic-go/tree/master/assets/LICENSE.md) for the full usage policy and details.
+
+
+## AdmrlOS patches
+
+This private fork retains upstream quic-go history, copyright and MIT licence.
+Base: upstream **v0.64.0**, `9abbbad05626e3e9609e850cd98d375b73a3d2e7`.
+Release branch: `admrl/v0.64`; module: `github.com/AdmrlOS/quic-go`.
+
+The deliberately small stack, in order:
+
+1. **Datagram expiry** — `Conn.SendDatagramDeadline(ctx context.Context, p []byte,
+   expiry time.Time) error` bounds admission by context and expiry. Expiry is
+   local metadata, never serialized; expired queue heads are dropped during
+   packetization and admission waiters notified. Zero expiry is unlimited;
+   `SendDatagram` retains its previous semantics. Cancellation after admission
+   does not retract a datagram. Already-packetized packets and downstream queues
+   cannot be retracted. `ConnectionStats.DatagramsExpired` and qlog
+   `datagram_dropped` / `trigger: expired` count packetization drops only.
+   The v0.64 closed-connection admission check is retained.
+2. **Congestion factory** — `Config.CongestionControl CongestionControlFactory`,
+   where `type CongestionControlFactory func(CongestionRTTStats, int64)
+   CongestionController`. The factory receives live, read-only RTT estimates and
+   the initial MTU in bytes, once per connection (client and server). Nil factory
+   or nil controller retains the upstream Reno/Cubic implementation. The public
+   controller contract is in `internal/congestion/external.go` and exported as
+   `quic.CongestionController`; external callers need no internal imports.
+   Packet ACKs are delivered individually, not batched. All callbacks are
+   serialized on the connection goroutine and must not block; do not retain or
+   read RTT stats concurrently. PacingRate is bytes/second, clamped to [1, 2^60];
+   the upstream token-bucket pacer remains active. `OnAppLimited` means normal
+   packetization found no application data, not ACK-only/congestion limitation.
+   PTO signals use `OnRetransmissionTimeout(true)`; migration retains the
+   controller and updates its MTU and live RTT estimates. No BBR implementation
+   is bundled.
+3. **Loss statistics** — count lost ack-eliciting, non-path-probe packets and
+   bytes in central recovery rather than Cubic. This includes MTU probes (even
+   though they do not penalize congestion control), excludes ECN-only events,
+   and avoids controller-dependent zeros or double counting.
+4. **Module rename** — change all internal import paths last, mechanically.
+   Keeping rename last lets functional patches rebase in upstream's namespace
+   without import-line conflicts. No consumer `replace` is needed.
+
+### Consume
+
+```
+GOPRIVATE=github.com/AdmrlOS go get github.com/AdmrlOS/quic-go@v0.64.0-admrl.1
+```
+
+Use the fork import path everywhere (including http3, qlog, qlogwriter and
+quicvarint). Upstream and fork types are intentionally distinct. EdgeWire's
+require/imports must change together; downstream EdgeWire users then receive
+this dependency transitively. GitHub authentication is required while private.
+
+### Rebase onto a new upstream release
+
+1. Fetch `upstream` and create a new `admrl/vX.Y` branch at the exact release tag.
+2. Cherry-pick the three functional commits individually, resolving source/API
+   changes against that upstream release (especially queue closure and pacing).
+3. Reapply the module rename mechanically to all tracked text files; update
+   this section's base, release branch and tag. Do not mix rename with behavior.
+4. Run each patch's regression tests, `go test ./...`, and
+   `go test -race . ./internal/ackhandler ./internal/congestion ./internal/wire ./integrationtests/self`.
+   Keep exit-status files and logs outside the repository. Inspect production
+   line counts and conflict evidence before publishing a new prerelease tag.
+5. Push only the release branch and new tag, never rewrite published tags.
+
+Regression coverage includes synctest admission deadlines, packetization expiry,
+waiter wakeups and qlog, retained upstream queue-close tests, token-bucket pacing,
+controller-independent loss accounting and real UDP loopback integration with
+controller stalls and deliberate packet loss.

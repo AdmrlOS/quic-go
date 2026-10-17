@@ -7,18 +7,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quic-go/quic-go/internal/ackhandler"
-	"github.com/quic-go/quic-go/internal/handshake"
-	"github.com/quic-go/quic-go/internal/mocks"
-	mockackhandler "github.com/quic-go/quic-go/internal/mocks/ackhandler"
-	"github.com/quic-go/quic-go/internal/monotime"
-	"github.com/quic-go/quic-go/internal/protocol"
-	"github.com/quic-go/quic-go/internal/qerr"
-	"github.com/quic-go/quic-go/internal/utils"
-	"github.com/quic-go/quic-go/internal/wire"
-	"github.com/quic-go/quic-go/qlog"
-	"github.com/quic-go/quic-go/qlogwriter"
-	"github.com/quic-go/quic-go/testutils/events"
+	"github.com/AdmrlOS/quic-go/internal/ackhandler"
+	"github.com/AdmrlOS/quic-go/internal/handshake"
+	"github.com/AdmrlOS/quic-go/internal/mocks"
+	mockackhandler "github.com/AdmrlOS/quic-go/internal/mocks/ackhandler"
+	"github.com/AdmrlOS/quic-go/internal/monotime"
+	"github.com/AdmrlOS/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/internal/qerr"
+	"github.com/AdmrlOS/quic-go/internal/utils"
+	"github.com/AdmrlOS/quic-go/internal/wire"
+	"github.com/AdmrlOS/quic-go/qlog"
+	"github.com/AdmrlOS/quic-go/qlogwriter"
+	"github.com/AdmrlOS/quic-go/testutils/events"
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -533,7 +533,7 @@ func testPackConnectionCloseCoalesced(t *testing.T, pers protocol.Perspective) {
 	}
 }
 
-// Regression test for https://github.com/quic-go/quic-go/issues/5857
+// Regression test for https://github.com/AdmrlOS/quic-go/issues/5857
 func TestPackConnectionCloseCoalescedClient1RTT(t *testing.T) {
 	const maxPacketSize protocol.ByteCount = protocol.MaxPacketBufferSize
 	mockCtrl := gomock.NewController(t)

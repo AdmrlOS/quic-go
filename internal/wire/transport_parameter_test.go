@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quic-go/quic-go/internal/protocol"
-	"github.com/quic-go/quic-go/internal/qerr"
-	"github.com/quic-go/quic-go/quicvarint"
+	"github.com/AdmrlOS/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/internal/qerr"
+	"github.com/AdmrlOS/quic-go/quicvarint"
 
 	ossfuzzseeds "github.com/quic-go/go-ossfuzz-seeds"
 

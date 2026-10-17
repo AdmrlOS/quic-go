@@ -13,11 +13,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quic-go/quic-go"
-	quicproxy "github.com/quic-go/quic-go/integrationtests/tools/proxy"
-	"github.com/quic-go/quic-go/internal/protocol"
-	"github.com/quic-go/quic-go/internal/wire"
-	"github.com/quic-go/quic-go/testutils"
+	"github.com/AdmrlOS/quic-go"
+	quicproxy "github.com/AdmrlOS/quic-go/integrationtests/tools/proxy"
+	"github.com/AdmrlOS/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/internal/wire"
+	"github.com/AdmrlOS/quic-go/testutils"
 
 	"github.com/stretchr/testify/require"
 )

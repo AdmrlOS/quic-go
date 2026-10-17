@@ -4,14 +4,14 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
-	"github.com/quic-go/quic-go/internal/congestion"
+	"github.com/AdmrlOS/quic-go/internal/congestion"
 	"net"
 	"slices"
 	"time"
 
-	"github.com/quic-go/quic-go/internal/handshake"
-	"github.com/quic-go/quic-go/internal/protocol"
-	"github.com/quic-go/quic-go/qlogwriter"
+	"github.com/AdmrlOS/quic-go/internal/handshake"
+	"github.com/AdmrlOS/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/qlogwriter"
 )
 
 // The StreamID is the ID of a QUIC stream.

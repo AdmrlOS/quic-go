@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/quic-go/quic-go"
-	quicproxy "github.com/quic-go/quic-go/integrationtests/tools/proxy"
+	"github.com/AdmrlOS/quic-go"
+	quicproxy "github.com/AdmrlOS/quic-go/integrationtests/tools/proxy"
 
 	"github.com/stretchr/testify/require"
 )
