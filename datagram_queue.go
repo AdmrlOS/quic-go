@@ -3,6 +3,8 @@ package quic
 import (
 	"context"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/quic-go/quic-go/internal/utils"
 	"github.com/quic-go/quic-go/internal/utils/ringbuffer"
@@ -17,6 +19,7 @@ const (
 )
 
 type datagramQueue struct {
+	expired   atomic.Uint64
 	sendMx    sync.Mutex
 	sendQueue ringbuffer.RingBuffer[*wire.DatagramFrame]
 	sent      chan struct{} // used to notify Add that a datagram was dequeued
@@ -49,9 +52,23 @@ func newDatagramQueue(hasData func(), logger utils.Logger, qlogger qlogwriter.Re
 // Up to 32 DATAGRAM frames will be queued.
 // Once that limit is reached, Add blocks until the queue size has reduced.
 func (h *datagramQueue) Add(f *wire.DatagramFrame) error {
+	return h.AddContext(context.Background(), f, time.Time{})
+}
+
+func (h *datagramQueue) AddContext(ctx context.Context, f *wire.DatagramFrame, expiry time.Time) error {
+	f.ExpiresAt = expiry
+	if !expiry.IsZero() {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithDeadline(ctx, expiry)
+		defer cancel()
+	}
 	h.sendMx.Lock()
 
 	for {
+		if err := ctx.Err(); err != nil {
+			h.sendMx.Unlock()
+			return err
+		}
 		// don't queue frames after the connection is closed
 		select {
 		case <-h.closed:
@@ -73,6 +90,8 @@ func (h *datagramQueue) Add(f *wire.DatagramFrame) error {
 		h.sendMx.Unlock()
 		// The queue is full. Wait until a frame is dequeued.
 		select {
+		case <-ctx.Done():
+			return ctx.Err()
 		case <-h.closed:
 			return h.closeErr
 		case <-h.sent:
@@ -86,10 +105,22 @@ func (h *datagramQueue) Add(f *wire.DatagramFrame) error {
 func (h *datagramQueue) Peek() *wire.DatagramFrame {
 	h.sendMx.Lock()
 	defer h.sendMx.Unlock()
-	if h.sendQueue.Empty() {
-		return nil
+	for !h.sendQueue.Empty() {
+		f := h.sendQueue.PeekFront()
+		if f.ExpiresAt.IsZero() || time.Now().Before(f.ExpiresAt) {
+			return f
+		}
+		_ = h.sendQueue.PopFront()
+		h.expired.Add(1)
+		if h.qlogger != nil {
+			h.qlogger.RecordEvent(qlog.DatagramDropped{Direction: qlog.DirectionSending, Raw: qlog.RawInfo{Length: len(f.Data)}, Trigger: "expired"})
+		}
+		select {
+		case h.sent <- struct{}{}:
+		default:
+		}
 	}
-	return h.sendQueue.PeekFront()
+	return nil
 }
 
 func (h *datagramQueue) Pop() {

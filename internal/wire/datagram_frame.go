@@ -2,6 +2,7 @@ package wire
 
 import (
 	"io"
+	"time"
 
 	"github.com/quic-go/quic-go/internal/protocol"
 	"github.com/quic-go/quic-go/quicvarint"
@@ -15,6 +16,7 @@ var MaxDatagramSize protocol.ByteCount = 16383
 
 // A DatagramFrame is a DATAGRAM frame
 type DatagramFrame struct {
+	ExpiresAt      time.Time // Local-only expiry, never serialized.
 	DataLenPresent bool
 	Data           []byte
 }
