@@ -321,6 +321,7 @@ var newConnection = func(
 		s.perspective,
 		s.qlogger,
 		s.logger,
+		s.config.CongestionControl,
 	)
 	s.maxPayloadSizeEstimate.Store(uint32(estimateMaxPayloadSize(s.config.initialPacketSize())))
 	statelessResetToken := statelessResetter.GetStatelessResetToken(srcConnID)
@@ -462,6 +463,7 @@ var newClientConnection = func(
 		s.perspective,
 		s.qlogger,
 		s.logger,
+		s.config.CongestionControl,
 	)
 	s.maxPayloadSizeEstimate.Store(uint32(estimateMaxPayloadSize(s.config.initialPacketSize())))
 	oneRTTStream := newCryptoStream()
@@ -2577,6 +2579,9 @@ func (c *Conn) sendPacketsWithoutGSO(now monotime.Time) error {
 		ecn := c.sentPacketHandler.ECNMode(true)
 		if _, err := c.appendOneShortHeaderPacket(buf, c.maxPacketSize(), ecn, now); err != nil {
 			if err == errNothingToPack {
+				if h, ok := c.sentPacketHandler.(interface{ OnAppLimited() }); ok {
+					h.OnAppLimited()
+				}
 				buf.Release()
 				return nil
 			}
@@ -2618,6 +2623,9 @@ func (c *Conn) sendPacketsWithGSO(now monotime.Time) error {
 		if err != nil {
 			if err != errNothingToPack {
 				return err
+			}
+			if h, ok := c.sentPacketHandler.(interface{ OnAppLimited() }); ok {
+				h.OnAppLimited()
 			}
 			if buf.Len() == 0 {
 				buf.Release()
