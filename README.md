@@ -113,14 +113,27 @@ The deliberately small stack, in order:
    bytes in central recovery rather than Cubic. This includes MTU probes (even
    though they do not penalize congestion control), excludes ECN-only events,
    and avoids controller-dependent zeros or double counting.
-4. **Module rename** — change all internal import paths last, mechanically.
-   Keeping rename last lets functional patches rebase in upstream's namespace
-   without import-line conflicts. No consumer `replace` is needed.
+4. **Per-datagram outcomes and stream completion** (v0.64.0-admrl.2) — optional
+   fourth `func(DatagramOutcome)` argument to `SendDatagramDeadline`. Each admitted
+   datagram calls it exactly once with `DatagramExpired`, `DatagramPacketized`,
+   or `DatagramDiscarded` (close / MTU shrink); admission errors do not call it.
+   Callbacks may run before admission returns, outside the queue lock, and must
+   not block or call connection methods. Packetized is NOT transmitted, ACKed,
+   or delivered; packet ACK/loss callbacks are intentionally not added.
+   `SendStream.Acknowledged()` closes only once all data AND FIN are acknowledged,
+   never on reset or connection shutdown. Observe the connection context too.
+   Upstream has no such public signal: `SendStream.Context` cancels on `Close`
+   (upstream v0.64.0 send_stream.go, Context documentation and Close); internal
+   `isNewlyCompleted` already tracks FIN, outstanding and retransmission frames.
+
+The mechanical module rename was applied after the original three patches.
+On a rebase apply all four functional patches in upstream's namespace before
+renaming imports. No consumer `replace` is needed.
 
 ### Consume
 
 ```
-GOPRIVATE=github.com/AdmrlOS go get github.com/AdmrlOS/quic-go@v0.64.0-admrl.1
+GOPRIVATE=github.com/AdmrlOS go get github.com/AdmrlOS/quic-go@v0.64.0-admrl.2
 ```
 
 Use the fork import path everywhere (including http3, qlog, qlogwriter and
@@ -131,7 +144,7 @@ this dependency transitively. GitHub authentication is required while private.
 ### Rebase onto a new upstream release
 
 1. Fetch `upstream` and create a new `admrl/vX.Y` branch at the exact release tag.
-2. Cherry-pick the three functional commits individually, resolving source/API
+2. Cherry-pick the four functional patches individually, resolving source/API
    changes against that upstream release (especially queue closure and pacing).
 3. Reapply the module rename mechanically to all tracked text files; update
    this section's base, release branch and tag. Do not mix rename with behavior.

@@ -3085,6 +3085,11 @@ func (c *Conn) SendDatagram(p []byte) error {
 // SendDatagramDeadline queues a datagram until ctx is canceled or expiry is reached.
 // Zero expiry means no deadline. Admitted frames expire at packetization; packets
 // already packetized or queued in the network cannot be retracted.
+// The optional first callback is invoked exactly once for an admitted datagram,
+// with Expired, Packetized, or Discarded. On admission error it is not invoked.
+// It may run before this call returns, without the queue lock, on the connection
+// goroutine. It must not block or call connection methods. Additional callbacks
+// are ignored. Packetized does not imply acknowledgment or delivery.
 func (c *Conn) SendDatagramDeadline(ctx context.Context, p []byte, expiry time.Time, outcome ...func(DatagramOutcome)) error {
 	if !c.supportsDatagrams() {
 		return errors.New("datagram support disabled")
