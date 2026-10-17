@@ -3085,12 +3085,15 @@ func (c *Conn) SendDatagram(p []byte) error {
 // SendDatagramDeadline queues a datagram until ctx is canceled or expiry is reached.
 // Zero expiry means no deadline. Admitted frames expire at packetization; packets
 // already packetized or queued in the network cannot be retracted.
-func (c *Conn) SendDatagramDeadline(ctx context.Context, p []byte, expiry time.Time) error {
+func (c *Conn) SendDatagramDeadline(ctx context.Context, p []byte, expiry time.Time, outcome ...func(DatagramOutcome)) error {
 	if !c.supportsDatagrams() {
 		return errors.New("datagram support disabled")
 	}
 
 	f := &wire.DatagramFrame{DataLenPresent: true}
+	if len(outcome) > 0 && outcome[0] != nil {
+		f.OnOutcome = func(v uint8) { outcome[0](DatagramOutcome(v)) }
+	}
 	// The payload size estimate is conservative.
 	// Under many circumstances we could send a few more bytes.
 	maxDataLen := min(

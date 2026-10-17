@@ -16,7 +16,8 @@ var MaxDatagramSize protocol.ByteCount = 16383
 
 // A DatagramFrame is a DATAGRAM frame
 type DatagramFrame struct {
-	ExpiresAt      time.Time // Local-only expiry, never serialized.
+	OnOutcome      func(uint8) // Local-only queue disposition callback.
+	ExpiresAt      time.Time   // Local-only expiry, never serialized.
 	DataLenPresent bool
 	Data           []byte
 }

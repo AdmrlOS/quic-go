@@ -34,6 +34,7 @@ type SendStream struct {
 	numOutstandingFrames int64 // outstanding STREAM and RESET_STREAM frames
 	retransmissionQueue  []*wire.StreamFrame
 
+	acked     chan struct{}
 	ctx       context.Context
 	ctxCancel context.CancelCauseFunc
 
@@ -98,6 +99,7 @@ func newSendStream(
 		streamID:              streamID,
 		sender:                sender,
 		flowController:        flowController,
+		acked:                 make(chan struct{}),
 		writeChan:             make(chan struct{}, 1),
 		writeOnce:             make(chan struct{}, 1), // cap: 1, to protect against concurrent use of Write
 		supportsResetStreamAt: supportsResetStreamAt,
@@ -561,6 +563,9 @@ func (s *SendStream) isNewlyCompleted() bool {
 	}
 	// The stream is completed if we sent the FIN.
 	if s.finSent {
+		if s.resetErr == nil && s.shutdownErr == nil {
+			close(s.acked)
+		}
 		s.completed = true
 		return true
 	}
@@ -829,6 +834,12 @@ func (s *SendStream) SetPriority(urgency int8, incremental bool) {
 func (s *SendStream) Context() context.Context {
 	return s.ctx
 }
+
+// Acknowledged closes when all stream data and FIN have been acknowledged.
+// Unlike Context, it does not close on Close, reset, or connection shutdown.
+// It reports transport receipt, not application consumption. Callers must also
+// observe the connection context to avoid waiting forever on failed streams.
+func (s *SendStream) Acknowledged() <-chan struct{} { return s.acked }
 
 // SetWriteDeadline sets the deadline for future [SendStream.Write] calls
 // and any currently blocked call.
