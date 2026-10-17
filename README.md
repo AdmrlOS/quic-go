@@ -85,6 +85,18 @@ Release branch: `admrl/v0.64`; module: `github.com/AdmrlOS/quic-go`.
 
 The deliberately small stack, in order:
 
+Additional v0.64.0-admrl.3 patches:
+- `Conn.RevalidatePathMTU()` coalesces an asynchronous reset to 1200 bytes
+  without changing the peer address or congestion controller; discovery restarts
+  when DF is available. Two consecutive loss-detection timeouts above the base
+  size also revalidate, preventing silent mid-session MTU blackholes. An ACK
+  resets this conservative blackhole counter; random-loss timeouts may reprobe.
+- The send queue drains already-queued packets without adding a batching delay.
+  Linux non-GSO UDP uses x/net WriteBatch/sendmmsg, preserving per-packet ECN,
+  short-send progress and custom-adapter policy. Custom adapters must explicitly
+  implement WriteBatch; no FD unwrapping bypasses their policy. Other platforms
+  retain individual writes. GSO remains preferred.
+
 1. **Datagram expiry** — `Conn.SendDatagramDeadline(ctx context.Context, p []byte,
    expiry time.Time) error` bounds admission by context and expiry. Expiry is
    local metadata, never serialized; expired queue heads are dropped during
