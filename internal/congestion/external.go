@@ -72,8 +72,11 @@ func (c *external) OnPacketSent(t monotime.Time, flight protocol.ByteCount, pn p
 	c.pacer.SentPacket(t, size, c.rate())
 	c.controller.OnPacketSent(t.ToTime(), int64(flight), int64(pn), int64(size), ack)
 }
+
 func (c *external) CanSend(n protocol.ByteCount) bool { return c.controller.CanSend(int64(n)) }
-func (c *external) MaybeExitSlowStart()               { c.controller.MaybeExitSlowStart() }
+
+func (c *external) MaybeExitSlowStart() { c.controller.MaybeExitSlowStart() }
+
 func (c *external) OnPacketAcked(pn protocol.PacketNumber, size, flight protocol.ByteCount, t monotime.Time) {
 	c.controller.OnPacketAcked(int64(pn), int64(size), int64(flight), t.ToTime())
 }
@@ -81,15 +84,21 @@ func (c *external) OnPacketAcked(pn protocol.PacketNumber, size, flight protocol
 func (c *external) OnCongestionEvent(pn protocol.PacketNumber, size, flight protocol.ByteCount) {
 	c.controller.OnCongestionEvent(int64(pn), int64(size), int64(flight))
 }
+
 func (c *external) OnSpuriousLoss(pn protocol.PacketNumber) { c.controller.OnSpuriousLoss(int64(pn)) }
-func (c *external) OnRetransmissionTimeout(b bool)          { c.controller.OnRetransmissionTimeout(b) }
+
+func (c *external) OnRetransmissionTimeout(b bool) { c.controller.OnRetransmissionTimeout(b) }
+
 func (c *external) SetMaxDatagramSize(n protocol.ByteCount) {
 	c.mtu = n
 	c.pacer.SetMaxDatagramSize(n)
 	c.controller.SetMaxDatagramSize(int64(n))
 }
+
 func (c *external) InSlowStart() bool { return c.controller.InSlowStart() }
-func (c *external) InRecovery() bool  { return c.controller.InRecovery() }
+
+func (c *external) InRecovery() bool { return c.controller.InRecovery() }
+
 func (c *external) GetCongestionWindow() protocol.ByteCount {
 	return protocol.ByteCount(c.controller.GetCongestionWindow())
 }
