@@ -24,6 +24,7 @@ func (c *mtuDropConn) WriteTo(b []byte, a net.Addr) (int, error) {
 	}
 	return c.UDPConn.WriteTo(b, a)
 }
+
 func (c *mtuDropConn) WriteMsgUDP(b, oob []byte, a *net.UDPAddr) (int, int, error) {
 	if len(b) > int(c.limit.Load()) {
 		c.drops.Add(1)
@@ -31,6 +32,7 @@ func (c *mtuDropConn) WriteMsgUDP(b, oob []byte, a *net.UDPAddr) (int, int, erro
 	}
 	return c.UDPConn.WriteMsgUDP(b, oob, a)
 }
+
 func TestRevalidatePathMTURealQUIC(t *testing.T) {
 	t.Setenv("QUIC_GO_DISABLE_GSO", "true")
 	server, err := net.ListenPacket("udp4", "127.0.0.1:0")

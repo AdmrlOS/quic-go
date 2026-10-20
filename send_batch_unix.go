@@ -58,6 +58,7 @@ func (c *sconn) WriteBatch(entries []queueEntry) error {
 	}
 	return nil
 }
+
 func (c *sconn) writeEntries(entries []queueEntry) error {
 	for _, e := range entries {
 		if err := c.Write(e.buf.Data, e.gsoSize, e.ecn); err != nil {

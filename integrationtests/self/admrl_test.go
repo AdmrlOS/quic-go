@@ -27,6 +27,7 @@ func (c *admrlController) OnPacketAcked(_, n, prior int64, _ time.Time) {
 	c.inFlight.Store(prior - n)
 	c.acked.Add(1)
 }
+
 func (c *admrlController) OnCongestionEvent(_ int64, n int64, prior int64) {
 	if n > 0 {
 		c.inFlight.Store(prior - n)
