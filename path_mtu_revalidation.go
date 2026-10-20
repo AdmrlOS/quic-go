@@ -34,6 +34,9 @@ func (c *Conn) noteLossDetectionTimeoutForMTU(now monotime.Time) bool {
 	if !c.handshakeConfirmed || c.mtuDiscoverer == nil || c.mtuDiscoverer.CurrentSize() <= protocol.MinInitialPacketSize {
 		return false
 	}
+	if !c.mtuLargePacketSinceAck {
+		return false
+	}
 	// Only count a timeout if the probes sent after the previous one had time to be
 	// acknowledged. A run loop that was stalled (CPU starvation, VM pause) fires its
 	// overdue timeouts back to back, which says nothing about the path.
@@ -48,4 +51,14 @@ func (c *Conn) noteLossDetectionTimeoutForMTU(now monotime.Time) bool {
 	c.mtuBlackholeTimeouts = 0
 	c.mtuBlackholeLastTimeout = 0
 	return true
+}
+
+// noteSentPacketSizeForMTU remembers that a packet larger than the base size, which is
+// not an MTU or path probe, is waiting for an acknowledgement. Only the loss of such
+// packets can indicate an MTU blackhole: if only small packets are outstanding,
+// their loss says nothing about the packet size.
+func (c *Conn) noteSentPacketSizeForMTU(size protocol.ByteCount, probe bool) {
+	if !probe && size > protocol.MinInitialPacketSize {
+		c.mtuLargePacketSinceAck = true
+	}
 }

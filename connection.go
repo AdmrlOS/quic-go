@@ -168,6 +168,7 @@ type Conn struct {
 	pathMTURevalidation     atomic.Bool
 	mtuBlackholeTimeouts    int
 	mtuBlackholeLastTimeout monotime.Time
+	mtuLargePacketSinceAck  bool // a non-probe packet above the base size was sent since the last 1-RTT ACK
 	maxPayloadSizeEstimate  atomic.Uint32
 
 	initialStream       *initialCryptoStream
@@ -2158,6 +2159,7 @@ func (c *Conn) handleAckFrame(frame *wire.AckFrame, encLevel protocol.Encryption
 	}
 	c.mtuBlackholeTimeouts = 0
 	c.mtuBlackholeLastTimeout = 0
+	c.mtuLargePacketSinceAck = false
 	// If one of the acknowledged packets was a Path MTU probe packet, this might have increased the Path MTU estimate.
 	if c.mtuDiscoverer != nil {
 		mtu := c.mtuDiscoverer.CurrentSize()
@@ -2779,6 +2781,7 @@ func (c *Conn) appendOneShortHeaderPacket(buf *packetBuffer, maxSize protocol.By
 }
 
 func (c *Conn) registerPackedShortHeaderPacket(p shortHeaderPacket, ecn protocol.ECN, now monotime.Time) {
+	c.noteSentPacketSizeForMTU(p.Length, p.IsPathMTUProbePacket || p.IsPathProbePacket)
 	if p.IsPathProbePacket {
 		c.sentPacketHandler.SentPacket(
 			now,
@@ -2847,6 +2850,7 @@ func (c *Conn) sendPackedCoalescedPacket(packet *coalescedPacket, ecn protocol.E
 		}
 	}
 	if p := packet.shortHdrPacket; p != nil {
+		c.noteSentPacketSizeForMTU(p.Length, p.IsPathMTUProbePacket || p.IsPathProbePacket)
 		if c.firstAckElicitingPacketAfterIdleSentTime.IsZero() && p.IsAckEliciting() {
 			c.firstAckElicitingPacketAfterIdleSentTime = now
 		}

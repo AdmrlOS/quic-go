@@ -90,7 +90,8 @@ Additional v0.64.0-admrl.3 patches:
   without changing the peer address or congestion controller; discovery restarts
   when DF is available. Two loss-detection timeouts above the base size, at least one
   smoothed RTT apart (back-to-back overdue timers after a scheduler stall do not
-  count), also revalidate, preventing silent mid-session MTU blackholes. An ACK
+  count) and only while a non-probe packet above 1200 bytes is unacknowledged
+  (a silent tail of small packets is not an MTU signal), also revalidate, preventing silent mid-session MTU blackholes. An ACK
   resets this conservative blackhole counter; random-loss timeouts may reprobe.
 - The send queue drains already-queued packets without adding a batching delay.
   Linux non-GSO UDP uses x/net WriteBatch/sendmmsg, preserving per-packet ECN,

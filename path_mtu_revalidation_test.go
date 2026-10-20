@@ -31,6 +31,7 @@ func newBlackholeTestConn() *Conn {
 	c := &Conn{rttStats: &utils.RTTStats{}, handshakeConfirmed: true}
 	c.rttStats.UpdateRTT(20*time.Millisecond, 0)
 	c.mtuDiscoverer = newMTUDiscoverer(c.rttStats, 1400, 1452, nil)
+	c.noteSentPacketSizeForMTU(1400, false)
 	return c
 }
 
@@ -66,5 +67,20 @@ func TestMTUBlackholeAckResetsTimeouts(t *testing.T) {
 	c.mtuBlackholeTimeouts, c.mtuBlackholeLastTimeout = 0, 0 // what an ACK of a 1-RTT packet does
 	if c.noteLossDetectionTimeoutForMTU(now.Add(60 * time.Millisecond)) {
 		t.Fatal("revalidated although an ACK intervened")
+	}
+}
+
+// Timeouts caused by an outstanding small packet (for example a tail PING) say
+// nothing about the path MTU, even if they repeat.
+func TestMTUBlackholeIgnoresTimeoutsWithoutLargeUnackedPackets(t *testing.T) {
+	c := newBlackholeTestConn()
+	c.mtuLargePacketSinceAck = false
+	c.noteSentPacketSizeForMTU(33, false)
+	c.noteSentPacketSizeForMTU(1450, true) // MTU probes are expected to be lost
+	now := monotime.Now()
+	for i := range 5 {
+		if c.noteLossDetectionTimeoutForMTU(now.Add(time.Duration(i) * time.Second)) {
+			t.Fatalf("revalidated on timeout %d without a large unacknowledged packet", i+1)
+		}
 	}
 }
