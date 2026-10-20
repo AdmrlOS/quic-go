@@ -26,3 +26,26 @@ func (c *Conn) applyPathMTURevalidation() {
 		c.mtuDiscoverer.Start(monotime.Now())
 	}
 }
+
+// noteLossDetectionTimeoutForMTU records a loss-detection timeout as possible
+// evidence of a silent path MTU blackhole and reports whether the path MTU
+// should be revalidated.
+func (c *Conn) noteLossDetectionTimeoutForMTU(now monotime.Time) bool {
+	if !c.handshakeConfirmed || c.mtuDiscoverer == nil || c.mtuDiscoverer.CurrentSize() <= protocol.MinInitialPacketSize {
+		return false
+	}
+	// Only count a timeout if the probes sent after the previous one had time to be
+	// acknowledged. A run loop that was stalled (CPU starvation, VM pause) fires its
+	// overdue timeouts back to back, which says nothing about the path.
+	if c.mtuBlackholeTimeouts > 0 && now.Sub(c.mtuBlackholeLastTimeout) < c.rttStats.SmoothedRTT() {
+		return false
+	}
+	c.mtuBlackholeLastTimeout = now
+	c.mtuBlackholeTimeouts++
+	if c.mtuBlackholeTimeouts < 2 {
+		return false
+	}
+	c.mtuBlackholeTimeouts = 0
+	c.mtuBlackholeLastTimeout = 0
+	return true
+}

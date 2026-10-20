@@ -165,9 +165,10 @@ type Conn struct {
 	packer        packer
 	mtuDiscoverer *mtuFinder // initialized after the first write at the configured Initial size
 
-	pathMTURevalidation    atomic.Bool
-	mtuBlackholeTimeouts   int
-	maxPayloadSizeEstimate atomic.Uint32
+	pathMTURevalidation     atomic.Bool
+	mtuBlackholeTimeouts    int
+	mtuBlackholeLastTimeout monotime.Time
+	maxPayloadSizeEstimate  atomic.Uint32
 
 	initialStream       *initialCryptoStream
 	handshakeStream     *cryptoStream
@@ -687,13 +688,9 @@ runLoop:
 		// This could cause packets to be declared lost, and retransmissions to be enqueued.
 		now := monotime.Now()
 		if timeout := c.sentPacketHandler.GetLossDetectionTimeout(); !timeout.IsZero() && !timeout.After(now) {
-			if c.handshakeConfirmed && c.mtuDiscoverer != nil && c.mtuDiscoverer.CurrentSize() > protocol.MinInitialPacketSize {
-				c.mtuBlackholeTimeouts++
-				if c.mtuBlackholeTimeouts >= 2 {
-					c.RevalidatePathMTU()
-					c.applyPathMTURevalidation()
-					c.mtuBlackholeTimeouts = 0
-				}
+			if c.noteLossDetectionTimeoutForMTU(now) {
+				c.RevalidatePathMTU()
+				c.applyPathMTURevalidation()
 			}
 			if err := c.sentPacketHandler.OnLossDetectionTimeout(now); err != nil {
 				c.setCloseError(&closeError{err: err})
@@ -2160,6 +2157,7 @@ func (c *Conn) handleAckFrame(frame *wire.AckFrame, encLevel protocol.Encryption
 		}
 	}
 	c.mtuBlackholeTimeouts = 0
+	c.mtuBlackholeLastTimeout = 0
 	// If one of the acknowledged packets was a Path MTU probe packet, this might have increased the Path MTU estimate.
 	if c.mtuDiscoverer != nil {
 		mtu := c.mtuDiscoverer.CurrentSize()
