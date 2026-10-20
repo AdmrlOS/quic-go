@@ -1,9 +1,10 @@
 package quic
 
 import (
+	"testing"
+
 	"github.com/AdmrlOS/quic-go/internal/protocol"
 	"github.com/AdmrlOS/quic-go/internal/utils"
-	"testing"
 )
 
 func TestRevalidatePathMTURequest(t *testing.T) {

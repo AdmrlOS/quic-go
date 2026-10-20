@@ -30,10 +30,6 @@ jobs:
           path: ~/.cache/go-build
           key: go-${{ matrix.go }}-crosscompile-${{ steps.get-date.outputs.date }}
           restore-keys: go-${{ matrix.go }}-crosscompile-
-      - name: Install build utils
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-multilib
       - name: Install dependencies
         run: go build example/main.go
       - name: Run cross compilation

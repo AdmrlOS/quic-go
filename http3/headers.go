@@ -14,10 +14,10 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 
-	"github.com/quic-go/qpack"
 	"github.com/AdmrlOS/quic-go"
 	"github.com/AdmrlOS/quic-go/http3/qlog"
 	"github.com/AdmrlOS/quic-go/qlogwriter"
+	"github.com/quic-go/qpack"
 )
 
 type qpackError struct{ err error }

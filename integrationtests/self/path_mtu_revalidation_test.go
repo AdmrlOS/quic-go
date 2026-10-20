@@ -2,12 +2,13 @@ package self_test
 
 import (
 	"context"
-	quic "github.com/AdmrlOS/quic-go"
 	"io"
 	"net"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	quic "github.com/AdmrlOS/quic-go"
 )
 
 type mtuDropConn struct {

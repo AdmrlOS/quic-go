@@ -1,15 +1,16 @@
 package quic
 
 import (
-	"github.com/AdmrlOS/quic-go/internal/protocol"
 	"testing"
+
+	"github.com/AdmrlOS/quic-go/internal/protocol"
 )
 
 // The batch path is optional, preserving custom sendConn implementations.
 func TestSendQueueUsesBatchWithoutGSO(t *testing.T) {
 	conn := &batchTestConn{}
 	q := newSendQueue(conn).(*sendQueue)
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		b := getPacketBuffer()
 		b.Data = append(b.Data, byte(i))
 		q.Send(b, 0, protocol.ECNNon)

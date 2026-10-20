@@ -1,12 +1,13 @@
 package congestion
 
 import (
+	"testing"
+	"time"
+
 	"github.com/AdmrlOS/quic-go/internal/monotime"
 	"github.com/AdmrlOS/quic-go/internal/protocol"
 	"github.com/AdmrlOS/quic-go/internal/utils"
 	"github.com/stretchr/testify/require"
-	"testing"
-	"time"
 )
 
 func TestAdmrlControllerPacing(t *testing.T) {

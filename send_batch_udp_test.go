@@ -3,11 +3,12 @@
 package quic
 
 import (
-	"github.com/AdmrlOS/quic-go/internal/protocol"
-	"github.com/AdmrlOS/quic-go/internal/utils"
 	"net"
 	"testing"
 	"time"
+
+	"github.com/AdmrlOS/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/internal/utils"
 )
 
 func TestSendBatchUDPWithoutGSO(t *testing.T) {
@@ -28,7 +29,7 @@ func TestSendBatchUDPWithoutGSO(t *testing.T) {
 	}
 	c := newSendConn(raw, b.LocalAddr(), packetInfo{}, utils.DefaultLogger)
 	var entries []queueEntry
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		buf := getPacketBuffer()
 		buf.Data = append(buf.Data, byte(10+i))
 		entries = append(entries, queueEntry{buf: buf, ecn: protocol.ECNNon})
@@ -42,7 +43,7 @@ func TestSendBatchUDPWithoutGSO(t *testing.T) {
 		t.Fatal(e)
 	}
 	b.SetReadDeadline(time.Now().Add(time.Second))
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		buf := make([]byte, 10)
 		n, _, err := b.ReadFromUDP(buf)
 		if err != nil || n != 1 || buf[0] != byte(10+i) {

@@ -3,10 +3,11 @@
 package quic
 
 import (
-	"github.com/AdmrlOS/quic-go/internal/protocol"
-	"golang.org/x/net/ipv4"
 	"net"
 	"runtime"
+
+	"github.com/AdmrlOS/quic-go/internal/protocol"
+	"golang.org/x/net/ipv4"
 )
 
 type packetBatchWriter interface {
