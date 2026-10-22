@@ -112,9 +112,11 @@ type congestionInfoer interface {
 
 // ackFrequencySender holds the state of the ACK_FREQUENCY frames we send.
 type ackFrequencySender struct {
-	nextSeq  uint64
-	last     AckFrequencyRequest
-	lastSent monotime.Time
+	received    bool
+	receivedSeq uint64
+	nextSeq     uint64
+	last        AckFrequencyRequest
+	lastSent    monotime.Time
 
 	// evaluation interval, to measure the sending rate
 	lastEval        monotime.Time

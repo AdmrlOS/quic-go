@@ -2149,12 +2149,18 @@ func (c *Conn) handleAckFrequencyFrame(f *wire.AckFrequencyFrame, encLevel proto
 	if encLevel != protocol.Encryption1RTT {
 		return &qerr.TransportError{ErrorCode: qerr.ProtocolViolation, ErrorMessage: "received ACK_FREQUENCY frame outside of a 1-RTT packet"}
 	}
+	// Draft-11 section 4 requires obsolete frames to be ignored before
+	// interpreting their requested parameters (structural parsing is complete).
+	if c.ackFrequency.received && f.SequenceNumber <= c.ackFrequency.receivedSeq {
+		return nil
+	}
 	if f.RequestMaxAckDelay < localMinAckDelay || f.RequestMaxAckDelay > maxRequestedAckDelay {
 		return &qerr.TransportError{
 			ErrorCode:    qerr.ProtocolViolation,
 			ErrorMessage: fmt.Sprintf("invalid requested max ack delay: %s", f.RequestMaxAckDelay),
 		}
 	}
+	c.ackFrequency.received, c.ackFrequency.receivedSeq = true, f.SequenceNumber
 	c.receivedPacketHandler.ReceivedAckFrequency(f)
 	return nil
 }

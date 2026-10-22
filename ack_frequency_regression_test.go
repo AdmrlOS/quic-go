@@ -46,4 +46,14 @@ func TestAckFrequencyPositiveMinDelayOverflow(t *testing.T) {
 	}
 }
 
+func TestAckFrequencyObsoleteInvalidIgnored(t *testing.T) {
+	c := newServerTestConnection(t, gomock.NewController(t), &Config{EnableAckFrequency: true}, false).conn
+	require.NoError(t, c.handleAckFrequencyFrame(&wire.AckFrequencyFrame{SequenceNumber: 10, RequestMaxAckDelay: time.Millisecond}, protocol.Encryption1RTT))
+	for _, seq := range []uint64{9, 10} {
+		require.NoError(t, c.handleAckFrequencyFrame(&wire.AckFrequencyFrame{SequenceNumber: seq}, protocol.Encryption1RTT))
+	}
+	require.Error(t, c.handleAckFrequencyFrame(&wire.AckFrequencyFrame{SequenceNumber: 11}, protocol.Encryption1RTT))
+	require.NoError(t, c.handleAckFrequencyFrame(&wire.AckFrequencyFrame{SequenceNumber: 11, RequestMaxAckDelay: time.Millisecond}, protocol.Encryption1RTT))
+}
+
 var _ = time.Millisecond
