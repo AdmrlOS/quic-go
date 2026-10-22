@@ -5,6 +5,7 @@ package self_test
 import (
 	"context"
 	"io"
+	"os"
 	"testing"
 	"time"
 
@@ -15,6 +16,9 @@ import (
 
 // Real UDP sockets on the loopback interface: decimated ACKs must not cost throughput.
 func TestAckFrequencyLoopbackThroughput(t *testing.T) {
+	if os.Getenv("QUIC_GO_PERF") != "1" {
+		t.Skip("loopback performance comparison is opt-in; set QUIC_GO_PERF=1 on a quiet host")
+	}
 	if testing.Short() {
 		t.Skip("bulk transfer")
 	}

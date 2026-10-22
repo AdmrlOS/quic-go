@@ -32,7 +32,7 @@ func parseAckFrequencyFrame(b []byte, _ protocol.Version) (*AckFrequencyFrame, i
 		return nil, 0, replaceUnexpectedEOF(err)
 	}
 	// prevents overflows if the peer sends a very large value
-	maxAckDelay := time.Duration(math.MaxInt64)
+	var maxAckDelay time.Duration
 	if mad <= uint64(math.MaxInt64/time.Microsecond) {
 		maxAckDelay = time.Duration(mad) * time.Microsecond
 	} else {

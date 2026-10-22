@@ -33,7 +33,6 @@ func (h *baselineReceivedPacketTracker) ReceivedPacket(pn protocol.PacketNumber,
 		return fmt.Errorf("baselineReceivedPacketTracker BUG: ReceivedPacket called for old / duplicate packet %d", pn)
 	}
 
-	//nolint:exhaustive // Only need to count ECT(0), ECT(1) and ECN-CE.
 	switch ecn {
 	case protocol.ECT0:
 		h.ect0++
