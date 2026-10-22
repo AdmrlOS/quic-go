@@ -23,7 +23,34 @@ func TestConfiguredStreamGapLimit(t *testing.T) {
 			}
 			require.NoError(t, err)
 		}
+		if limit > 0 {
+			// Fill every hole and drain the sorter to prove reassembly, not only admission.
+			require.NoError(t, s.handleStreamFrame(&wire.StreamFrame{Offset: 0, Data: make([]byte, 1200)}, monotime.Now()))
+			for i := 0; i < 1500; i++ {
+				require.NoError(t, s.handleStreamFrame(&wire.StreamFrame{Offset: protocol.ByteCount(i*2400 + 1200), Data: make([]byte, 1200)}, monotime.Now()))
+			}
+			for i := 0; i < 3001; i++ {
+				offset, data, done := s.frameQueue.Pop()
+				require.Equal(t, protocol.ByteCount(i*1200), offset)
+				require.Len(t, data, 1200)
+				if done != nil {
+					done()
+				}
+			}
+			require.Empty(t, s.frameQueue.queue)
+		}
 	}
+}
+
+func TestStreamGapWindowBound(t *testing.T) {
+	c := newServerTestConnection(t, gomock.NewController(t), &Config{MaxStreamGaps: 16384, InitialStreamReceiveWindow: 2400000, MaxStreamReceiveWindow: 4800000, InitialConnectionReceiveWindow: 8 << 20}, false).conn
+	c.peerParams = &wire.TransportParameters{}
+	s := newReceiveStream(0, c, c.newFlowController(0))
+	require.NoError(t, s.handleStreamFrame(&wire.StreamFrame{Offset: 1, Data: []byte{1}}, monotime.Now()))
+	require.Equal(t, 2000, s.frameQueue.maxGaps)
+	s.flowController.receiveWindowSize = 4800000
+	require.NoError(t, s.handleStreamFrame(&wire.StreamFrame{Offset: 3, Data: []byte{1}}, monotime.Now()))
+	require.Equal(t, 4000, s.frameQueue.maxGaps)
 }
 
 func TestStreamGapConfigBound(t *testing.T) {

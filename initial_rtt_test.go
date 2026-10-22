@@ -13,6 +13,13 @@ func TestConfiguredInitialRTT(t *testing.T) {
 	require.Equal(t, 230*time.Millisecond, c.rttStats.SmoothedRTT())
 	require.Equal(t, 460*time.Millisecond, c.rttStats.PTO(false))
 	require.False(t, c.rttStats.HasMeasurement())
+	require.Equal(t, 460*time.Millisecond, c.rttStats.Clone().PTO(false))
+	restored := newServerTestConnection(t, gomock.NewController(t), &Config{InitialRTT: 230 * time.Millisecond}, false).conn
+	require.Equal(t, 1337*time.Millisecond, restored.rttStats.SmoothedRTT())
+	require.Equal(t, 2674*time.Millisecond, restored.rttStats.PTO(false))
+	c.rttStats.ResetForPathMigration()
+	require.Equal(t, 200*time.Millisecond, c.rttStats.PTO(false))
+	c.rttStats.SetConfiguredInitialRTT(230 * time.Millisecond)
 	c.rttStats.UpdateRTT(40*time.Millisecond, 0)
 	require.Equal(t, 40*time.Millisecond, c.rttStats.SmoothedRTT())
 }
