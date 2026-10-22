@@ -32,7 +32,7 @@ type serializingRouter struct {
 	simnet.PerfectRouter
 	server net.Addr
 
-	mu            sync.Mutex
+	mu sync.Mutex
 	// drop the n-th, 2n-th, ... datagram towards the client (0: no loss)
 	dropEveryNthToClient int
 	toClientCount        int

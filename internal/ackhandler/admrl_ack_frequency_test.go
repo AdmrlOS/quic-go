@@ -178,7 +178,7 @@ func TestReceivedPacketHandlerAckFrequencyFrames(t *testing.T) {
 		SequenceNumber: 1, AckElicitingThreshold: 3, RequestMaxAckDelay: 10 * time.Millisecond, ReorderingThreshold: 1,
 	}))
 	now := monotime.Now()
-	for pn := protocol.PacketNumber(0); pn < 3; pn++ {
+	for pn := range protocol.PacketNumber(3) {
 		require.NoError(t, h.ReceivedPacket(pn, protocol.ECNNon, protocol.Encryption1RTT, now, true))
 		require.Nil(t, h.GetAckFrame(protocol.Encryption1RTT, now, true))
 	}

@@ -94,7 +94,11 @@ func TestDefaultAckFrequencyPolicy(t *testing.T) {
 	require.Equal(t, uint64(9), r.AckElicitingThreshold)
 
 	// an eighth of the window in slow start, RTT/8 delay
-	r = DefaultAckFrequencyPolicy(with(func(s *AckFrequencyState) { s.CongestionWindow = 80 * mtu; s.PacketsSentPerRTT = 80; s.InSlowStart = true }))
+	r = DefaultAckFrequencyPolicy(with(func(s *AckFrequencyState) {
+		s.CongestionWindow = 80 * mtu
+		s.PacketsSentPerRTT = 80
+		s.InSlowStart = true
+	}))
 	require.Equal(t, AckFrequencyRequest{AckElicitingThreshold: 9, MaxAckDelay: 25 * time.Millisecond, ReorderingThreshold: 3}, r)
 	r = DefaultAckFrequencyPolicy(with(func(s *AckFrequencyState) { s.InSlowStart = true; s.SmoothedRTT = 80 * time.Millisecond }))
 	require.Equal(t, 10*time.Millisecond, r.MaxAckDelay)
@@ -113,7 +117,10 @@ func TestDefaultAckFrequencyPolicy(t *testing.T) {
 	require.Zero(t, r)
 
 	// the delay is never below the peer's min_ack_delay
-	r = DefaultAckFrequencyPolicy(with(func(s *AckFrequencyState) { s.SmoothedRTT = 400 * time.Microsecond; s.PeerMinAckDelay = 5 * time.Millisecond }))
+	r = DefaultAckFrequencyPolicy(with(func(s *AckFrequencyState) {
+		s.SmoothedRTT = 400 * time.Microsecond
+		s.PeerMinAckDelay = 5 * time.Millisecond
+	}))
 	require.Equal(t, 5*time.Millisecond, r.MaxAckDelay)
 
 	// no RTT estimate yet
