@@ -171,6 +171,8 @@ func (h *appDataReceivedPacketTracker) SetAckFrequency(seq, ackElicitingThreshol
 		return false
 	}
 	h.ackFrequencyActive = true
+	h.packetHistory.retainPrunedFloor = true
+	h.packetHistory.deletedBelow = max(h.packetHistory.deletedBelow, h.packetHistory.prunedBelow)
 	h.ackFrequencySeq = seq
 	h.ackElicitingThreshold = ackElicitingThreshold
 	if !h.ackAlarm.IsZero() {
