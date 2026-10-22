@@ -159,6 +159,12 @@ type Config struct {
 	// If this value is zero, it will default to 6 MB.
 	// Values larger than the maximum varint (quicvarint.Max) will be clipped to that value.
 	MaxStreamReceiveWindow uint64
+
+	// MaxStreamGaps bounds reassembly gaps per receive stream. Zero keeps the
+	// upstream limit of 1000. Positive values are clamped to 1000..16384 and
+	// additionally bounded by the stream receive window (one gap per 1200 bytes).
+	// Raising this trades CPU and memory for tolerance of high-BDP reordering.
+	MaxStreamGaps int
 	// InitialConnectionReceiveWindow is the initial size of the stream-level flow control window for receiving data.
 	// If the application is consuming data quickly enough, the flow control auto-tuning algorithm
 	// will increase the window up to MaxConnectionReceiveWindow.

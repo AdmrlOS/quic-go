@@ -102,6 +102,8 @@ func configWithNonZeroNonFunctionFields(t *testing.T) *Config {
 			f.Set(reflect.ValueOf(NewLRUTokenStore(2, 3)))
 		case "InitialStreamReceiveWindow":
 			f.Set(reflect.ValueOf(uint64(1234)))
+		case "MaxStreamGaps":
+			f.Set(reflect.ValueOf(3000))
 		case "MaxStreamReceiveWindow":
 			f.Set(reflect.ValueOf(uint64(9)))
 		case "InitialConnectionReceiveWindow":
