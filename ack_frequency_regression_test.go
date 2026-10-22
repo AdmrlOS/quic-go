@@ -56,4 +56,15 @@ func TestAckFrequencyObsoleteInvalidIgnored(t *testing.T) {
 	require.NoError(t, c.handleAckFrequencyFrame(&wire.AckFrequencyFrame{SequenceNumber: 11, RequestMaxAckDelay: time.Millisecond}, protocol.Encryption1RTT))
 }
 
-var _ = time.Millisecond
+func TestAckFrequencyPolicyBounds(t *testing.T) {
+	c := newServerTestConnection(t, gomock.NewController(t), &Config{EnableAckFrequency: true}, false).conn
+	c.sendAckFrequency(AckFrequencyRequest{AckElicitingThreshold: 1 << 62, ReorderingThreshold: ^uint64(0), MaxAckDelay: time.Millisecond}, monotime.Now())
+	require.LessOrEqual(t, c.ackFrequency.last.AckElicitingThreshold, uint64(quicvarint.Max))
+	require.Equal(t, uint64(1<<30), c.ackFrequency.last.ReorderingThreshold)
+	f := wire.AckFrequencyFrame{AckElicitingThreshold: c.ackFrequency.last.AckElicitingThreshold, RequestMaxAckDelay: time.Millisecond}
+	require.NotPanics(t, func() { f.Length(protocol.Version1) })
+	c.ackFrequency.nextSeq = quicvarint.Max + 1
+	before := c.ackFrequency.last
+	c.sendAckFrequency(AckFrequencyRequest{MaxAckDelay: 2 * time.Millisecond}, monotime.Now())
+	require.Equal(t, before, c.ackFrequency.last)
+}

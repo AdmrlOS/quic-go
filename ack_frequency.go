@@ -7,6 +7,7 @@ import (
 	"github.com/AdmrlOS/quic-go/internal/monotime"
 	"github.com/AdmrlOS/quic-go/internal/protocol"
 	"github.com/AdmrlOS/quic-go/internal/wire"
+	"github.com/AdmrlOS/quic-go/quicvarint"
 )
 
 // AckFrequencyRequest is what an endpoint asks its peer (the data receiver) to do,
@@ -178,6 +179,11 @@ func (c *Conn) maybeUpdateAckFrequency(now monotime.Time) {
 }
 
 func (c *Conn) sendAckFrequency(req AckFrequencyRequest, now monotime.Time) {
+	if c.ackFrequency.nextSeq > quicvarint.Max {
+		return
+	}
+	req.AckElicitingThreshold = min(req.AckElicitingThreshold, quicvarint.Max)
+	req.ReorderingThreshold = min(req.ReorderingThreshold, 1<<30)
 	c.framer.QueueControlFrame(&wire.AckFrequencyFrame{
 		SequenceNumber:        c.ackFrequency.nextSeq,
 		AckElicitingThreshold: req.AckElicitingThreshold,
