@@ -9,6 +9,22 @@ import (
 	"time"
 )
 
+func TestAckFrequencyLeadingMissing(t *testing.T) {
+	for _, floor := range []protocol.PacketNumber{0, 3} {
+		h := newAppDataReceivedPacketTracker(utils.DefaultLogger)
+		now := monotime.Now()
+		h.IgnoreBelow(floor)
+		h.SetAckFrequency(0, 100, 25*time.Millisecond, 3)
+		for _, pn := range []protocol.PacketNumber{3, 4, 5} {
+			require.NoError(t, h.ReceivedPacket(pn, protocol.ECNNon, now, true))
+		}
+		require.Equal(t, floor == 0, h.ackQueued)
+	}
+	h := newAppDataReceivedPacketTracker(utils.DefaultLogger)
+	_, ok := h.smallestUnreportedMissing()
+	require.False(t, ok)
+}
+
 func TestAckFrequencyPendingAlarmUpdate(t *testing.T) {
 	for _, delay := range []time.Duration{time.Millisecond, 50 * time.Millisecond} {
 		t.Run(delay.String(), func(t *testing.T) {

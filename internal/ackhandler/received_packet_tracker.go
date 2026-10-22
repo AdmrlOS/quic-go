@@ -218,20 +218,14 @@ func (h *appDataReceivedPacketTracker) smallestUnreportedMissing() (protocol.Pac
 	if h.lastAck != nil {
 		reported = h.lastAck.LargestAcked() - h.reorderingThreshold
 	}
-	var smallest protocol.PacketNumber
-	var found, first bool = false, true
-	var prevStart protocol.PacketNumber
-	for r := range h.packetHistory.Backward() {
-		if !first {
-			holeStart, holeEnd := r.End+1, prevStart-1
-			if holeEnd <= reported {
-				break
-			}
-			smallest, found = max(holeStart, reported+1), true
+	next := max(h.ignoreBelow, h.packetHistory.deletedBelow, reported+1)
+	for _, r := range h.packetHistory.ranges {
+		if next < r.Start {
+			return next, true
 		}
-		first, prevStart = false, r.Start
+		next = max(next, r.End+1)
 	}
-	return smallest, found
+	return 0, false
 }
 
 func (h *appDataReceivedPacketTracker) hasNewMissingPackets() bool {
