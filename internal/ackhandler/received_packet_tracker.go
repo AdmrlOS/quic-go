@@ -109,6 +109,7 @@ type appDataReceivedPacketTracker struct {
 	lastPacketECNCE       bool
 
 	ackElicitingPacketsReceivedSinceLastAck int
+	firstPendingAckTime                     monotime.Time
 	ackAlarm                                monotime.Time
 
 	logger utils.Logger
@@ -139,6 +140,9 @@ func (h *appDataReceivedPacketTracker) ReceivedPacket(pn protocol.PacketNumber, 
 		return nil
 	}
 	h.largestAckEliciting = max(h.largestAckEliciting, pn)
+	if h.ackElicitingPacketsReceivedSinceLastAck == 0 {
+		h.firstPendingAckTime = rcvTime
+	}
 	h.ackElicitingPacketsReceivedSinceLastAck++
 	isMissing := h.isMissing(pn)
 	if !h.ackQueued && h.shouldQueueACK(pn, ecn, isMissing, ceTransition) {
@@ -169,10 +173,10 @@ func (h *appDataReceivedPacketTracker) SetAckFrequency(seq, ackElicitingThreshol
 	h.ackFrequencyActive = true
 	h.ackFrequencySeq = seq
 	h.ackElicitingThreshold = ackElicitingThreshold
-	if !h.ackAlarm.IsZero() && maxAckDelay < h.maxAckDelay {
-		// The outstanding alarm is anchored at the first pending packet. Never
-		// postpone an existing ACK when a newer request increases the delay.
-		h.ackAlarm = h.ackAlarm.Add(maxAckDelay - h.maxAckDelay)
+	if !h.ackAlarm.IsZero() {
+		// Recompute from the first pending packet, never from a deadline that
+		// might already have been capped by an earlier request.
+		h.ackAlarm = min(h.ackAlarm, h.firstPendingAckTime.Add(maxAckDelay))
 	}
 	h.maxAckDelay = maxAckDelay
 	h.reorderingThreshold = protocol.PacketNumber(min(reorderingThreshold, 1<<30))

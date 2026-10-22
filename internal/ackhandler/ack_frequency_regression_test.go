@@ -1,12 +1,13 @@
 package ackhandler
 
 import (
+	"testing"
+	"time"
+
 	"github.com/AdmrlOS/quic-go/internal/monotime"
 	"github.com/AdmrlOS/quic-go/internal/protocol"
 	"github.com/AdmrlOS/quic-go/internal/utils"
 	"github.com/stretchr/testify/require"
-	"testing"
-	"time"
 )
 
 func TestAckFrequencyNonElicitingLargest(t *testing.T) {
@@ -33,6 +34,16 @@ func TestAckFrequencyLeadingMissing(t *testing.T) {
 	h := newAppDataReceivedPacketTracker(utils.DefaultLogger)
 	_, ok := h.smallestUnreportedMissing()
 	require.False(t, ok)
+}
+
+func TestAckFrequencyAlarmIncreaseThenDecrease(t *testing.T) {
+	h := newAppDataReceivedPacketTracker(utils.DefaultLogger)
+	now := monotime.Now()
+	h.SetAckFrequency(0, 100, 25*time.Millisecond, 0)
+	require.NoError(t, h.ReceivedPacket(0, protocol.ECNNon, now, true))
+	h.SetAckFrequency(1, 100, 50*time.Millisecond, 0)
+	h.SetAckFrequency(2, 100, 10*time.Millisecond, 0)
+	require.Equal(t, now.Add(10*time.Millisecond), h.GetAlarmTimeout())
 }
 
 func TestAckFrequencyPendingAlarmUpdate(t *testing.T) {
