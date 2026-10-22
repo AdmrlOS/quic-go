@@ -103,7 +103,7 @@ type baselineAppDataReceivedPacketTracker struct {
 func newBaselineAppDataReceivedPacketTracker(logger utils.Logger) *baselineAppDataReceivedPacketTracker {
 	h := &baselineAppDataReceivedPacketTracker{
 		baselineReceivedPacketTracker: *newBaselineReceivedPacketTracker(),
-		logger:                logger,
+		logger:                        logger,
 	}
 	return h
 }

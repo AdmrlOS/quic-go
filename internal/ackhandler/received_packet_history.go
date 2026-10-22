@@ -20,7 +20,7 @@ type receivedPacketHistory struct {
 	ranges []interval // maximum length: protocol.MaxNumAckRanges
 
 	deletedBelow protocol.PacketNumber
-	prunedBelow protocol.PacketNumber
+	prunedBelow  protocol.PacketNumber
 	// Only negotiated application-data ACK frequency changes duplicate admission
 	// when ranges are evicted. Initial, Handshake and disabled mode retain admrl.4.
 	retainPrunedFloor bool

@@ -3,14 +3,14 @@
 package self_test
 
 import (
- "context"
- "io"
- "testing"
- "time"
+	"context"
+	"io"
+	"testing"
+	"time"
 
- "github.com/AdmrlOS/quic-go"
- "github.com/AdmrlOS/quic-go/qlogwriter"
- "github.com/stretchr/testify/require"
+	"github.com/AdmrlOS/quic-go"
+	"github.com/AdmrlOS/quic-go/qlogwriter"
+	"github.com/stretchr/testify/require"
 )
 
 // Real UDP sockets on the loopback interface: decimated ACKs must not cost throughput.

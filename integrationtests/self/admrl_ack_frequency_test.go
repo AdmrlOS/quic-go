@@ -262,4 +262,3 @@ func TestAckFrequencyImmediateAckOnPTO(t *testing.T) {
 	require.Positive(t, on.immediateAckFrames)
 	require.LessOrEqual(t, on.elapsed, off.elapsed+off.elapsed/4)
 }
-

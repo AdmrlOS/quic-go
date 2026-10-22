@@ -27,7 +27,9 @@ func TestDisabledAckFrequencyMatchesAdmrl4(t *testing.T) {
 		require.Equal(t, duplicate, h.IsPotentiallyDuplicate(pn), "step %d PN%d", i, pn)
 		if !duplicate {
 			ecn := protocol.ECT0
-			if i%7 == 0 { ecn = protocol.ECNCE }
+			if i%7 == 0 {
+				ecn = protocol.ECNCE
+			}
 			eliciting := i%5 != 0 || pn == 0
 			require.NoError(t, base.ReceivedPacket(pn, ecn, now, eliciting))
 			require.NoError(t, h.ReceivedPacket(pn, ecn, now, eliciting))
