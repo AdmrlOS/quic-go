@@ -26,10 +26,10 @@ func TestConfiguredStreamGapLimit(t *testing.T) {
 		if limit > 0 {
 			// Fill every hole and drain the sorter to prove reassembly, not only admission.
 			require.NoError(t, s.handleStreamFrame(&wire.StreamFrame{Offset: 0, Data: make([]byte, 1200)}, monotime.Now()))
-			for i := 0; i < 1500; i++ {
+			for i := range 1500 {
 				require.NoError(t, s.handleStreamFrame(&wire.StreamFrame{Offset: protocol.ByteCount(i*2400 + 1200), Data: make([]byte, 1200)}, monotime.Now()))
 			}
-			for i := 0; i < 3001; i++ {
+			for i := range 3001 {
 				offset, data, done := s.frameQueue.Pop()
 				require.Equal(t, protocol.ByteCount(i*1200), offset)
 				require.Len(t, data, 1200)
