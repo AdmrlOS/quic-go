@@ -238,7 +238,7 @@ func (h *appDataReceivedPacketTracker) hasNewMissingPackets() bool {
 	if h.reorderingThreshold == 0 {
 		return false
 	}
-	if h.reorderingThreshold > 1 {
+	if h.ackFrequencyActive {
 		smallest, ok := h.smallestUnreportedMissing()
 		return ok && h.largestAckEliciting-smallest >= h.reorderingThreshold
 	}
