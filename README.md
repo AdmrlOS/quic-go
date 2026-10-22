@@ -105,6 +105,20 @@ Additional v0.64.0-admrl.3 patches:
   implement WriteBatch; no FD unwrapping bypasses their policy. Other platforms
   retain individual writes. GSO remains preferred.
 
+Unreleased (branch `admrl/ack-frequency`, planned `v0.64.0-admrl.5`):
+- **ACK frequency** (draft-ietf-quic-ack-frequency-11): `Config.EnableAckFrequency` advertises
+  `min_ack_delay` (0xff04de1b, 1 ms) and honours ACK_FREQUENCY (0xaf) and IMMEDIATE_ACK (0x1f):
+  an ACK after more than Ack-Eliciting-Threshold ack-eliciting packets, after the requested max ack delay
+  (timer anchored at the first unacked packet), on a reordering gap of Reordering-Threshold (section 6.2),
+  on a non-CE to CE transition when the threshold is above 1 (6.4), on IMMEDIATE_ACK. Obsolete sequence numbers
+  are ignored; an invalid requested delay or a frame in 0-RTT is a PROTOCOL_VIOLATION.
+  When both peers advertise the extension, `Config.AckFrequencyPolicy` (nil: `DefaultAckFrequencyPolicy`)
+  is evaluated at most once per smoothed RTT after handshake confirmation and ACK_FREQUENCY frames are sent
+  when the result changes. The default asks for an ACK every quarter of the in-flight packets
+  (an eighth in slow start, 2 in loss recovery), bounded to [2, 16], and a max ack delay of
+  min(RTT/4, 25 ms) (RTT/8 in slow start), reordering threshold 3. PTO probes carry IMMEDIATE_ACK. The max_ack_delay
+  used for PTO and ack-delay capping never decreases. Without both peers enabling it nothing changes on the wire.
+
 1. **Datagram expiry** — `Conn.SendDatagramDeadline(ctx context.Context, p []byte,
    expiry time.Time) error` bounds admission by context and expiry. Expiry is
    local metadata, never serialized; expired queue heads are dropped during
