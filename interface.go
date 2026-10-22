@@ -118,6 +118,15 @@ type Config struct {
 	// CongestionControl is called once per connection. Nil (or a nil result) keeps
 	// upstream Reno/Cubic unchanged. The connection retains quic-go's pacer.
 	CongestionControl CongestionControlFactory
+	// EnableAckFrequency enables the QUIC ACK frequency extension (draft-ietf-quic-ack-frequency):
+	// the min_ack_delay transport parameter is sent, ACK_FREQUENCY and IMMEDIATE_ACK frames from the peer
+	// are honoured, and, once the handshake is confirmed and the peer advertised the extension too,
+	// ACK_FREQUENCY frames chosen by AckFrequencyPolicy are sent and PTO probes carry IMMEDIATE_ACK.
+	// Nothing changes on the wire against a peer that doesn't advertise the extension.
+	EnableAckFrequency bool
+	// AckFrequencyPolicy chooses what to request from the peer. Nil uses DefaultAckFrequencyPolicy.
+	// It only has an effect if EnableAckFrequency is set.
+	AckFrequencyPolicy AckFrequencyPolicy
 	// GetConfigForClient is called for incoming connections.
 	// If the error is not nil, the connection attempt is refused.
 	GetConfigForClient func(info *ClientInfo) (*Config, error)
