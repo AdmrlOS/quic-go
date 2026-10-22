@@ -70,6 +70,10 @@ func (c *admrlDropConn) WriteTo(p []byte, addr net.Addr) (int, error) {
 	return c.PacketConn.WriteTo(p, addr)
 }
 
+func TestAdmrlAckFrequencyControllerExpiryAndLoss(t *testing.T) {
+	runAdmrlLoopbackControllerExpiryAndLoss(t, admrlFixture{ackFrequency: true})
+}
+
 func TestAdmrlLoopbackControllerExpiryAndLoss(t *testing.T) {
 	runAdmrlLoopbackControllerExpiryAndLoss(t, admrlFixture{})
 }
@@ -86,6 +90,7 @@ func TestAdmrlLoopbackExpiryWithPacketLostInFlight(t *testing.T) {
 }
 
 type admrlFixture struct {
+	ackFrequency  bool
 	holdBulkWrite time.Duration
 	lostInFlight  bool
 }
@@ -93,14 +98,14 @@ type admrlFixture struct {
 func runAdmrlLoopbackControllerExpiryAndLoss(t *testing.T, fx admrlFixture) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	listener, err := quic.Listen(newUDPConnLocalhost(t), getTLSConfig(), getQuicConfig(&quic.Config{EnableDatagrams: true}))
+	listener, err := quic.Listen(newUDPConnLocalhost(t), getTLSConfig(), getQuicConfig(&quic.Config{EnableDatagrams: true, EnableAckFrequency: fx.ackFrequency}))
 	require.NoError(t, err)
 	defer listener.Close()
 	controller := &admrlController{}
 	var factories atomic.Int64
 	socket := &admrlDropConn{PacketConn: newUDPConnLocalhost(t)}
 	conn, err := quic.Dial(ctx, socket, listener.Addr(), getTLSClientConfig(), getQuicConfig(&quic.Config{
-		EnableDatagrams: true, DisablePathMTUDiscovery: true,
+		EnableDatagrams: true, DisablePathMTUDiscovery: true, EnableAckFrequency: fx.ackFrequency,
 		CongestionControl: func(rtt quic.CongestionRTTStats, mtu int64) quic.CongestionController {
 			factories.Add(1)
 			require.NotNil(t, rtt)

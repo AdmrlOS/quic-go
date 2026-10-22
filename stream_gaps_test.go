@@ -1,12 +1,13 @@
 package quic
 
 import (
+	"testing"
+
 	"github.com/AdmrlOS/quic-go/internal/monotime"
 	"github.com/AdmrlOS/quic-go/internal/protocol"
 	"github.com/AdmrlOS/quic-go/internal/wire"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
-	"testing"
 )
 
 func TestConfiguredStreamGapLimit(t *testing.T) {

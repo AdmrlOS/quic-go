@@ -117,7 +117,34 @@ Unreleased (branch `admrl/ack-frequency`, planned `v0.64.0-admrl.5`):
   when the result changes. The default asks for an ACK every quarter of the in-flight packets
   (an eighth in slow start, 2 in loss recovery), bounded to [2, 16], and a max ack delay of
   min(RTT/4, 25 ms) (RTT/8 in slow start), reordering threshold 3. PTO probes carry IMMEDIATE_ACK. The max_ack_delay
-  used for PTO and ack-delay capping never decreases. Without both peers enabling it nothing changes on the wire.
+  used for PTO and ack-delay capping never decreases. Disabled retains upstream ACK behavior;
+  enabling it advertises `min_ack_delay` even if the other endpoint is disabled.
+  Obsolete structurally valid frames are ignored before delay validation (draft-11 section 4).
+  Wire durations are checked before multiplication, including positive-wrap overflow values.
+  Pending ACK deadlines are capped from the first outstanding receive time on updates;
+  reordering includes leading gaps, excludes forgotten history, and uses ack-eliciting packet numbers.
+  Custom policy thresholds are normalized to the QUIC varint maximum (ack-eliciting) and 2^30
+  (reordering), with normalized values in `AckFrequencyState.Current`; exhausted sequences stop updates.
+- **Stream reassembly gap budget:** `Config.MaxStreamGaps` is opt-in; zero retains upstream's
+  1000-gap limit. Nonzero values are clamped to 1000..16384 and the live receive window bounds
+  the effective budget to `max(1000, window/1200)`. Flow control is checked before reassembly.
+  For an 8 MiB stream window, `MaxStreamGaps: 4096` permits satellite-path bursts above 1000
+  gaps while retaining a hard metadata/CPU bound, even for one-byte fragments. The sorter uses
+  a linked list, not a tree: larger budgets cost linear lookup time. Upstream discussions
+  [#298](https://github.com/quic-go/quic-go/issues/298), [#159](https://github.com/quic-go/quic-go/issues/159)
+  and [#300](https://github.com/quic-go/quic-go/issues/300) explain this DoS/throughput tradeoff.
+- **Initial RTT:** `Config.InitialRTT` accepts zero (upstream 100 ms RTT / 200 ms pre-sample PTO)
+  or 1 ms..2 s, e.g. an ICE connectivity-check RTT. A configured 230 ms estimate seeds both
+  RTT and pre-sample PTO (460 ms); it is not a measured sample. Token-restored RTTs take
+  precedence; the first real sample replaces the estimate. Migration resets to the upstream
+  default since the estimate described the original path. RFC 9002 sections 5.3 and 6.2.2
+  allow an initial estimate; the RFC's recommended default is 333 ms, not quic-go's 100 ms.
+
+Validation for this branch includes `go test ./...`, `go vet ./...`, and
+`go test -race ./... -skip '^(TestFrameParserAllocs|TestWriteDeadlineSync|TestWriteDeadlineAsync)$'`.
+The allocation assertion is excluded only under the race detector (known upstream/toolchain
+allocation instability); the two 1 s deadline tests are excluded only under race as above.
+No non-race tests are skipped. Release tags remain a separate post-review step.
 
 1. **Datagram expiry** — `Conn.SendDatagramDeadline(ctx context.Context, p []byte,
    expiry time.Time) error` bounds admission by context and expiry. Expiry is

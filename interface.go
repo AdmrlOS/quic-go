@@ -122,7 +122,8 @@ type Config struct {
 	// the min_ack_delay transport parameter is sent, ACK_FREQUENCY and IMMEDIATE_ACK frames from the peer
 	// are honoured, and, once the handshake is confirmed and the peer advertised the extension too,
 	// ACK_FREQUENCY frames chosen by AckFrequencyPolicy are sent and PTO probes carry IMMEDIATE_ACK.
-	// Nothing changes on the wire against a peer that doesn't advertise the extension.
+	// The advertised transport parameter changes whenever this is enabled, even
+	// if the peer doesn't advertise support. Disabled keeps upstream ACK behavior.
 	EnableAckFrequency bool
 	// AckFrequencyPolicy chooses what to request from the peer. Nil uses DefaultAckFrequencyPolicy.
 	// It only has an effect if EnableAckFrequency is set.

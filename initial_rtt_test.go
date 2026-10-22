@@ -1,10 +1,11 @@
 package quic
 
 import (
-	"github.com/stretchr/testify/require"
-	"go.uber.org/mock/gomock"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
+	"go.uber.org/mock/gomock"
 )
 
 func TestConfiguredInitialRTT(t *testing.T) {

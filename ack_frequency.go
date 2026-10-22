@@ -40,7 +40,8 @@ type AckFrequencyState struct {
 	PacketsSentPerRTT int64
 	// PeerMinAckDelay is the min_ack_delay advertised by the peer: MaxAckDelay must not be lower.
 	PeerMinAckDelay time.Duration
-	// Current is the request the peer is currently using, as far as we know. It is the zero value
+	// Current contains the normalized request most recently sent (not necessarily
+	// received by the peer). It is the zero value
 	// as long as we didn't send an ACK_FREQUENCY frame.
 	Current AckFrequencyRequest
 }
@@ -49,6 +50,9 @@ type AckFrequencyState struct {
 // It is called on the connection's goroutine, at most once per smoothed RTT, after the handshake is confirmed
 // and while the peer advertises support for the extension. It must not block.
 // Returning a request that equals the current one, or one with MaxAckDelay == 0, sends nothing.
+// Thresholds are capped at the QUIC varint maximum (ack-eliciting) and 2^30
+// (reordering); delay is clamped to the peer minimum and protocol maximum and
+// truncated to microseconds. No new requests are sent after sequence exhaustion.
 type AckFrequencyPolicy func(AckFrequencyState) AckFrequencyRequest
 
 const (
