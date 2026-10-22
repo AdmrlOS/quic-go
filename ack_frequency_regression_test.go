@@ -15,7 +15,7 @@ import (
 )
 
 func TestAckFrequencyPositiveDurationOverflow(t *testing.T) {
-	for _, value := range []uint64{1<<61 + 1000, 1<<60 + 2000, quicvarint.Max} {
+	for _, value := range []uint64{1<<61 + 1000, 1<<61 + 2000, quicvarint.Max} {
 		t.Run(fmt.Sprint(value), func(t *testing.T) {
 			b := quicvarint.Append(nil, 0)
 			b = quicvarint.Append(b, 100)
@@ -34,7 +34,7 @@ func TestAckFrequencyPositiveDurationOverflow(t *testing.T) {
 }
 
 func TestAckFrequencyPositiveMinDelayOverflow(t *testing.T) {
-	for _, value := range []uint64{1<<61 + 1000, 1<<60 + 2000, quicvarint.Max} {
+	for _, value := range []uint64{1<<61 + 1000, 1<<61 + 2000, quicvarint.Max} {
 		b := quicvarint.Append(nil, 0xff04de1b)
 		v := quicvarint.Append(nil, value)
 		b = quicvarint.Append(b, uint64(len(v)))

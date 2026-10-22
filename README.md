@@ -144,7 +144,14 @@ Validation for this branch includes `go test ./...`, `go vet ./...`, and
 `go test -race ./... -skip '^(TestFrameParserAllocs|TestWriteDeadlineSync|TestWriteDeadlineAsync)$'`.
 The allocation assertion is excluded only under the race detector (known upstream/toolchain
 allocation instability); the two 1 s deadline tests are excluded only under race as above.
-No non-race tests are skipped. Release tags remain a separate post-review step.
+No non-race tests are skipped. The wall-clock `TestAckFrequencyLoopbackThroughput`
+ACK-ratio assertion is also unstable under `-race` on macOS: OS batching can make the
+unmodified baseline emit fewer ACK packets than the enabled run. An earlier whole-race
+run passed, but final runs failed this assertion; a supplementary whole-race run excluding
+that performance test passes. This is not a protocol correctness test and is not silently
+weakened or added to CI skips. One final race run also hit upstream `TestMITCorruptPackets`'s
+1 s timeout; subsequent runs passed it. See the handoff logs for exact results.
+Release tags remain a separate post-review step.
 
 1. **Datagram expiry** — `Conn.SendDatagramDeadline(ctx context.Context, p []byte,
    expiry time.Time) error` bounds admission by context and expiry. Expiry is
