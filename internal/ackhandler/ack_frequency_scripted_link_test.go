@@ -20,7 +20,7 @@ func TestAckFrequencyScriptedLinkAckRatio(t *testing.T) {
 		}
 		now := monotime.Now()
 		acks := 0
-		for pn := protocol.PacketNumber(0); pn < 800; pn++ {
+		for pn := range protocol.PacketNumber(800) {
 			now = now.Add(time.Microsecond)
 			require.NoError(t, h.ReceivedPacket(pn, protocol.ECNNon, now, true))
 			if ack := h.GetAckFrame(now, true); ack != nil {
