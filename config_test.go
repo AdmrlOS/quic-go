@@ -94,6 +94,8 @@ func configWithNonZeroNonFunctionFields(t *testing.T) *Config {
 			f.Set(reflect.ValueOf(8))
 		case "ConnectionIDGenerator":
 			f.Set(reflect.ValueOf(&protocol.DefaultConnectionIDGenerator{ConnLen: protocol.DefaultConnectionIDLength}))
+		case "InitialRTT":
+			f.Set(reflect.ValueOf(230 * time.Millisecond))
 		case "HandshakeIdleTimeout":
 			f.Set(reflect.ValueOf(time.Second))
 		case "MaxIdleTimeout":
