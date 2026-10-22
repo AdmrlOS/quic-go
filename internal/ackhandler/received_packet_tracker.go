@@ -95,7 +95,8 @@ type appDataReceivedPacketTracker struct {
 	largestObserved protocol.PacketNumber
 	ignoreBelow     protocol.PacketNumber
 
-	ackQueued bool // true if we need send a new ACK
+	largestAckEliciting protocol.PacketNumber
+	ackQueued           bool // true if we need send a new ACK
 
 	// ACK frequency extension state (draft-ietf-quic-ack-frequency). Until the peer sends an
 	// ACK_FREQUENCY frame, the fields hold the RFC 9000 defaults and ackFrequencyActive is false.
@@ -137,6 +138,7 @@ func (h *appDataReceivedPacketTracker) ReceivedPacket(pn protocol.PacketNumber, 
 	if !ackEliciting {
 		return nil
 	}
+	h.largestAckEliciting = max(h.largestAckEliciting, pn)
 	h.ackElicitingPacketsReceivedSinceLastAck++
 	isMissing := h.isMissing(pn)
 	if !h.ackQueued && h.shouldQueueACK(pn, ecn, isMissing, ceTransition) {
@@ -234,7 +236,7 @@ func (h *appDataReceivedPacketTracker) hasNewMissingPackets() bool {
 	}
 	if h.reorderingThreshold > 1 {
 		smallest, ok := h.smallestUnreportedMissing()
-		return ok && h.largestObserved-smallest >= h.reorderingThreshold
+		return ok && h.largestAckEliciting-smallest >= h.reorderingThreshold
 	}
 	if h.lastAck == nil {
 		return false

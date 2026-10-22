@@ -9,6 +9,16 @@ import (
 	"time"
 )
 
+func TestAckFrequencyNonElicitingLargest(t *testing.T) {
+	h := newAppDataReceivedPacketTracker(utils.DefaultLogger)
+	now := monotime.Now()
+	h.SetAckFrequency(0, 100, 25*time.Millisecond, 3)
+	require.NoError(t, h.ReceivedPacket(0, protocol.ECNNon, now, true))
+	require.NoError(t, h.ReceivedPacket(100, protocol.ECNNon, now, false))
+	require.NoError(t, h.ReceivedPacket(2, protocol.ECNNon, now, true))
+	require.False(t, h.ackQueued)
+}
+
 func TestAckFrequencyLeadingMissing(t *testing.T) {
 	for _, floor := range []protocol.PacketNumber{0, 3} {
 		h := newAppDataReceivedPacketTracker(utils.DefaultLogger)
