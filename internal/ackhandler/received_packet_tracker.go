@@ -167,6 +167,11 @@ func (h *appDataReceivedPacketTracker) SetAckFrequency(seq, ackElicitingThreshol
 	h.ackFrequencyActive = true
 	h.ackFrequencySeq = seq
 	h.ackElicitingThreshold = ackElicitingThreshold
+	if !h.ackAlarm.IsZero() && maxAckDelay < h.maxAckDelay {
+		// The outstanding alarm is anchored at the first pending packet. Never
+		// postpone an existing ACK when a newer request increases the delay.
+		h.ackAlarm = h.ackAlarm.Add(maxAckDelay - h.maxAckDelay)
+	}
 	h.maxAckDelay = maxAckDelay
 	h.reorderingThreshold = protocol.PacketNumber(min(reorderingThreshold, 1<<30))
 	if h.logger.Debug() {
