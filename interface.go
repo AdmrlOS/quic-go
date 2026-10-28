@@ -108,6 +108,10 @@ type ConnectionIDGenerator interface {
 // CongestionController is a per-connection congestion policy. See its method contract.
 type CongestionController = congestion.Controller
 
+// PacketRetirementHandler is an optional neutral terminal notification for
+// outstanding controller sends. It does not report delivery or congestion loss.
+type PacketRetirementHandler = congestion.PacketRetirementHandler
+
 // CongestionRTTStats exposes live RTT estimates to congestion controllers.
 type CongestionRTTStats = congestion.RTTStats
 
