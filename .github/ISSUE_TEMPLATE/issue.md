@@ -1,12 +1,11 @@
 ---
 name: Report an issue
-about: Report a problem with quic-go.
+about: Report a problem with the AdmrlOS quic-go fork.
 ---
 
-Please read our [AI usage policy](https://github.com/quic-go/quic-go/blob/master/AI-POLICY.md#issues-pull-requests-and-security-disclosures).
-Do not submit a wall of AI-generated text. We prefer a short description of the issue written by a human being. Imperfect English is fine.
+Briefly describe the issue, how it affects you, and the details needed to reproduce it.
+Say which fork release (for example `v0.65.0-admrl.1`) you use, and whether the problem also occurs with upstream quic-go at the same base version.
 
-Tell us in one sentence how you use quic-go, then briefly describe the issue and how it affects you. Include the details needed to reproduce it.
-If you used AI, disclose which tool you used and how you used it.
+Problems that also occur with upstream quic-go should be reported to [quic-go](https://github.com/quic-go/quic-go/issues).
 
-For security disclosures, follow our [security policy](https://github.com/quic-go/quic-go/blob/master/SECURITY.md).
+For security disclosures, follow our [security policy](https://github.com/AdmrlOS/quic-go/security/policy).

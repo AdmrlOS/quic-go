@@ -1,4 +1,4 @@
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 
 permissions: read-all
 
@@ -16,9 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ "ubuntu", "windows", "macos" ]
+        os: [ "ubuntu" ] # AdmrlOS runners are linux/x64 only
         go: [ "1.26.x", "1.27.x" ]
-    runs-on: ${{ fromJSON(vars[format('UNIT_RUNNER_{0}', matrix.os)] || format('"{0}-latest"', matrix.os)) }}
+    runs-on: [self-hosted, linux, x64]
     name: Unit tests (${{ matrix.os}}, Go ${{ matrix.go }})
     timeout-minutes: 30
     steps:
@@ -64,28 +64,6 @@ jobs:
       - name: Run benchmark tests
         # only check that the benchmarks still work, including when run for multiple iterations
         run: go test -v -run=^$ -benchtime 10x -bench=. ./...
-      - name: Upload coverage to Codecov
-        if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        env:
-          OS: ${{ matrix.os }}
-          GO: ${{ matrix.go }}
-        with:
-          files: coverage.txt,coverage-root.txt
-          env_vars: OS,GO
-          token: ${{ secrets.CODECOV_TOKEN }}
-      - name: Upload test report to Codecov
-        if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        env:
-          OS: ${{ matrix.os }}
-          GO: ${{ matrix.go }}
-        with:
-          report_type: test_results
-          name: Unit tests
-          files: report.xml,report_root.xml
-          env_vars: OS,GO
-          token: ${{ secrets.CODECOV_TOKEN }}
       - uses: ./.github/actions/go-cache-save
         with:
           path: ${{ steps.go-cache.outputs.path }}

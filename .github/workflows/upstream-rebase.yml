@@ -1,0 +1,127 @@
+name: Upstream rebase
+
+# Weekly check for a new upstream quic-go release. If one exists, rebase the
+# AdmrlOS patch stack onto it with tools/admrl/rebase-upstream.sh, push the
+# resulting admrl/vX.Y (or admrl/vX.Y.Z) branch and open a pull request for
+# review. On a conflict or a verification failure, open or update an issue
+# instead. This workflow never tags and never force-pushes.
+#
+# Only GITHUB_TOKEN is used. Pushes and pull requests made with it do not
+# trigger other workflows, so CI is started explicitly with workflow_dispatch.
+# Inputs reach shell steps only through environment variables.
+
+on:
+  schedule:
+    - cron: "23 3 * * 1" # Mondays 03:23 UTC
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Upstream tag to rebase onto (default: newest release newer than tools/admrl/BASE)"
+        required: false
+        type: string
+
+permissions:
+  actions: write # start CI on the pushed branch (pushes made with GITHUB_TOKEN trigger no workflows)
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: upstream-rebase
+  cancel-in-progress: false
+
+jobs:
+  rebase:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: https://github.com/quic-go/quic-go
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          check-latest: true
+      - name: Find a newer upstream release
+        id: find
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          read -r base _ < tools/admrl/BASE
+          if [ -n "${INPUT_TAG:-}" ]; then
+            tag="$INPUT_TAG"
+          else
+            # newest vX.Y.Z release (no pre-releases) that sorts after the current base
+            tag=$(git ls-remote --tags --refs "$UPSTREAM" 'v*' | sed 's#.*refs/tags/##' |
+              grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | { cat; echo "$base"; } | sort -uV |
+              sed -n "/^${base//./\\.}\$/,\$p" | tail -n +2 | tail -1)
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [ -z "$tag" ]; then
+            echo "Base $base is the newest upstream release; nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Rebase
+        id: rebase
+        if: steps.find.outputs.tag != ''
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+        run: |
+          set -uo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM" 2>/dev/null || git remote set-url upstream "$UPSTREAM"
+          rc=0
+          tools/admrl/rebase-upstream.sh "$TAG" --from HEAD --push --report "$RUNNER_TEMP/report.md" 2>&1 | tee "$RUNNER_TEMP/rebase.log" || rc=${PIPESTATUS[0]}
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          branch=$(sed -n 's/^result   \([^ ]*\) .*/\1/p' "$RUNNER_TEMP/rebase.log" | tail -1)
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          # 2 = conflict, 3 = verification failure: reported as an issue below
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 2 ] && [ "$rc" -ne 3 ]; then exit "$rc"; fi
+      - name: Open pull request
+        if: steps.rebase.outputs.rc == '0' && steps.rebase.outputs.branch != ''
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+          BRANCH: ${{ steps.rebase.outputs.branch }}
+        run: |
+          set -euo pipefail
+          for wf in unit.yml integration.yml lint.yml cross-compile.yml; do
+            gh workflow run "$wf" --ref "$BRANCH"
+          done
+          # One pull request per rebased branch: don't reopen one that was closed or merged.
+          if [ -n "$(gh pr list --head "$BRANCH" --state all --json number --jq '.[].number')" ]; then
+            echo "A pull request for $BRANCH already exists."
+            exit 0
+          fi
+          {
+            cat "$RUNNER_TEMP/report.md"
+            echo
+            echo "This branch is a rebase of \`${GITHUB_REF_NAME}\` onto upstream $TAG; it is meant for review and CI, not for merging."
+            echo "After review and green CI, tag the head commit as \`$TAG-admrl.1\`."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base "$GITHUB_REF_NAME" --head "$BRANCH" \
+            --title "Rebase AdmrlOS patches onto upstream $TAG" --body-file "$RUNNER_TEMP/body.md"
+      - name: Open or update issue
+        if: steps.rebase.outputs.rc == '2' || steps.rebase.outputs.rc == '3'
+        env:
+          TAG: ${{ steps.find.outputs.tag }}
+        run: |
+          set -euo pipefail
+          title="Upstream rebase onto $TAG needs manual work"
+          {
+            cat "$RUNNER_TEMP/report.md"
+            echo
+            echo "Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > "$RUNNER_TEMP/body.md"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi

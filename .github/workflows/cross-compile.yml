@@ -1,4 +1,4 @@
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 
 permissions: read-all
 
@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         go: [ "1.26.x", "1.27.x" ]
-    runs-on: ${{ fromJSON(vars['CROSS_COMPILE_RUNNER_UBUNTU'] || '"ubuntu-latest"') }}
+    runs-on: [self-hosted, linux, x64]
     name: "Cross Compilation (Go ${{matrix.go}})"
     timeout-minutes: 30
     steps:
@@ -30,10 +30,7 @@ jobs:
         id: go-cache
         with:
           name: crosscompile
-      - name: Install build utils
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-multilib
+      # Cross builds are CGO-free, so no multilib toolchain is needed.
       - name: Install dependencies
         run: go build example/main.go
       - name: Run cross compilation

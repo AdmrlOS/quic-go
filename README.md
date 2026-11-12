@@ -1,14 +1,7 @@
-<div align="center" style="margin-bottom: 15px;">
-  <img src="./assets/quic-go-logo.png" width="700" height="auto">
-</div>
-
 # A QUIC implementation in pure Go
-
 
 [![Documentation](https://img.shields.io/badge/docs-quic--go.net-red?style=flat)](https://quic-go.net/docs/)
 [![PkgGoDev](https://pkg.go.dev/badge/github.com/quic-go/quic-go)](https://pkg.go.dev/github.com/quic-go/quic-go)
-[![Code Coverage](https://img.shields.io/codecov/c/github/quic-go/quic-go/master.svg?style=flat-square)](https://codecov.io/gh/quic-go/quic-go/)
-[![Fuzzing Status](https://oss-fuzz-build-logs.storage.googleapis.com/badges/quic-go.svg)](https://introspector.oss-fuzz.com/project-profile?project=quic-go)
 
 quic-go is an implementation of the QUIC protocol ([RFC 9000](https://datatracker.ietf.org/doc/html/rfc9000), [RFC 9001](https://datatracker.ietf.org/doc/html/rfc9001), [RFC 9002](https://datatracker.ietf.org/doc/html/rfc9002)) in Go.
 
@@ -40,48 +33,167 @@ Detailed documentation can be found on [quic-go.net](https://quic-go.net/docs/).
 
 Starting with v0.60, quic-go supports use in FIPS 140-3 environments when built with Go 1.26 or newer, using Go standard library cryptography for the QUIC code paths relevant in FIPS mode; see [FIPS140.md](FIPS140.md) for details.
 
-## Projects using quic-go
-
-| Project                                                   | Description                                                                                                                                                       | Stars                                                                                               |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [AdGuardHome](https://github.com/AdguardTeam/AdGuardHome) | Free and open source, powerful network-wide ads & trackers blocking DNS server.                                                                                   | ![GitHub Repo stars](https://img.shields.io/github/stars/AdguardTeam/AdGuardHome?style=flat-square) |
-| [algernon](https://github.com/xyproto/algernon)           | Small self-contained pure-Go web server with Lua, Markdown, HTTP/2, QUIC, Redis and PostgreSQL support                                                            | ![GitHub Repo stars](https://img.shields.io/github/stars/xyproto/algernon?style=flat-square)        |
-| [caddy](https://github.com/caddyserver/caddy/)            | Fast, multi-platform web server with automatic HTTPS                                                                                                              | ![GitHub Repo stars](https://img.shields.io/github/stars/caddyserver/caddy?style=flat-square)       |
-| [cloudflared](https://github.com/cloudflare/cloudflared)  | A tunneling daemon that proxies traffic from the Cloudflare network to your origins                                                                               | ![GitHub Repo stars](https://img.shields.io/github/stars/cloudflare/cloudflared?style=flat-square)  |
-| [frp](https://github.com/fatedier/frp)                    | A fast reverse proxy to help you expose a local server behind a NAT or firewall to the internet                                                                   | ![GitHub Repo stars](https://img.shields.io/github/stars/fatedier/frp?style=flat-square)            |
-| [go-libp2p](https://github.com/libp2p/go-libp2p)          | libp2p implementation in Go, powering [Kubo](https://github.com/ipfs/kubo) (IPFS) and [Lotus](https://github.com/filecoin-project/lotus) (Filecoin), among others | ![GitHub Repo stars](https://img.shields.io/github/stars/libp2p/go-libp2p?style=flat-square)     |
-| [gost](https://github.com/go-gost/gost)                   | A simple security tunnel written in Go                                                                                                                        | ![GitHub Repo stars](https://img.shields.io/github/stars/go-gost/gost?style=flat-square)            |
-| [Hysteria](https://github.com/apernet/hysteria)           | A powerful, lightning fast and censorship resistant proxy                                                                                                         | ![GitHub Repo stars](https://img.shields.io/github/stars/apernet/hysteria?style=flat-square)        |
-| [Mercure](https://github.com/dunglas/mercure)             | An open, easy, fast, reliable and battery-efficient solution for real-time communications                                                                         | ![GitHub Repo stars](https://img.shields.io/github/stars/dunglas/mercure?style=flat-square)         |
-| [nodepass](https://github.com/NodePassProject/nodepass) | A secure, efficient TCP/UDP tunneling solution that delivers fast, reliable access across network restrictions using pre-established TCP/QUIC/WebSocket or HTTP/2 connections. | ![GitHub Repo stars](https://img.shields.io/github/stars/NodePassProject/nodepass?style=flat-square)  |
-| [OONI Probe](https://github.com/ooni/probe-cli)           | Next generation OONI Probe. Library and CLI tool.                                                                                                                 | ![GitHub Repo stars](https://img.shields.io/github/stars/ooni/probe-cli?style=flat-square)          |
-| [reverst](https://github.com/flipt-io/reverst)            | Reverse Tunnels in Go over HTTP/3 and QUIC                                                                                                                        | ![GitHub Repo stars](https://img.shields.io/github/stars/flipt-io/reverst?style=flat-square) |
-| [RoadRunner](https://github.com/roadrunner-server/roadrunner) | High-performance PHP application server, process manager written in Go and powered with plugins | ![GitHub Repo stars](https://img.shields.io/github/stars/roadrunner-server/roadrunner?style=flat-square) |
-| [syncthing](https://github.com/syncthing/syncthing/)      | Open Source Continuous File Synchronization                                                                                                                       | ![GitHub Repo stars](https://img.shields.io/github/stars/syncthing/syncthing?style=flat-square)     |
-| [traefik](https://github.com/traefik/traefik)             | The Cloud Native Application Proxy                                                                                                                                | ![GitHub Repo stars](https://img.shields.io/github/stars/traefik/traefik?style=flat-square)         |
-| [v2ray-core](https://github.com/v2fly/v2ray-core)         | A platform for building proxies to bypass network restrictions                                                                                                    | ![GitHub Repo stars](https://img.shields.io/github/stars/v2fly/v2ray-core?style=flat-square)        |
-| [YoMo](https://github.com/yomorun/yomo)                   | Streaming Serverless Framework for Geo-distributed System                                                                                                         | ![GitHub Repo stars](https://img.shields.io/github/stars/yomorun/yomo?style=flat-square)            |
-
-If you'd like to see your project added to this list, please send us a PR.
-
 ## Release Policy
 
 quic-go always aims to support the latest two Go releases.
 
 ## Contributing
 
-We are always happy to welcome new contributors! We have a number of self-contained issues that are suitable for first-time contributors, they are tagged with [help wanted](https://github.com/quic-go/quic-go/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). If you have any questions, please feel free to reach out by opening an issue or leaving a comment.
-
-## Supported by
-
-We are very grateful to the following organizations for supporting quic-go with free access to their tools:
-
-* [Codecov](https://app.codecov.io/gh/quic-go/quic-go): code coverage
-* [CodeRabbit](https://www.coderabbit.ai/): AI code review
-* [CodSpeed](https://app.codspeed.io/quic-go/quic-go): continuous benchmarking
-* [Macroscope](https://macroscope.com/): AI code review
-* [OSS-Fuzz](https://github.com/google/oss-fuzz/tree/master/projects/quic-go): continuous fuzzing
+Changes to the AdmrlOS patches are welcome as issues and pull requests on this repository.
+Bugs that also affect upstream quic-go should be reported to [quic-go](https://github.com/quic-go/quic-go/issues).
 
 ## License
 
-The code is licensed under the MIT license. The logo and brand assets are excluded from the MIT license. See [assets/LICENSE.md](https://github.com/quic-go/quic-go/tree/master/assets/LICENSE.md) for the full usage policy and details.
+The code is licensed under the MIT license. The logo and brand assets are excluded from the MIT license. See [assets/LICENSE.md](assets/LICENSE.md) for the full usage policy and details.
+
+## AdmrlOS patches
+
+This is the AdmrlOS fork of quic-go. It keeps the full upstream history, the
+MIT licence and all upstream copyright and brand notices (see
+[LICENSE](LICENSE), [assets/LICENSE.md](assets/LICENSE.md) and
+[NOTICE.admiral](NOTICE.admiral)). It is not affiliated with or endorsed by
+the quic-go maintainers; report upstream bugs upstream.
+
+- Module: `github.com/AdmrlOS/quic-go`
+- Base: upstream **v0.65.0**, `aa265c3fc6489e3bfa8071b333be95e0e887a51d`
+  (recorded in [tools/admrl/BASE](tools/admrl/BASE))
+- Branch: `admrl/v0.65`; releases are tagged `v0.65.Z-admrl.N`
+
+Every option below is opt-in. A zero-value `Config` and the plain
+`SendDatagram` API behave like upstream.
+
+The branch is a linear patch stack on the upstream tag, in this order:
+
+1. **Datagram expiry.** `Conn.SendDatagramDeadline(ctx, p, expiry)` bounds
+   admission by the context and the expiry time. Expiry is local metadata
+   that is never serialized: an expired frame at the head of the queue is
+   dropped at packetization, admission waiters are woken, and the drop is
+   counted in `ConnectionStats.DatagramsExpired` and logged as qlog
+   `datagram_dropped` with trigger `expired`. A zero expiry means no
+   deadline. Packets that are already packetized or queued in the network
+   cannot be retracted.
+2. **Congestion controller factory.** `Config.CongestionControl` is called
+   once per connection (client and server) with live, read-only RTT
+   estimates and the initial datagram size, and returns a
+   `quic.CongestionController`. Nil, or a nil controller, keeps upstream
+   Reno/Cubic. Callbacks are serialized on the connection goroutine and
+   must not block. ACKs are delivered per packet. `PacingRate` is in
+   bytes/second and feeds the upstream token-bucket pacer. PTOs are reported
+   as `OnRetransmissionTimeout(true)`; `OnAppLimited` means packetization
+   found no application data. Path migration keeps the controller and
+   resets its datagram size. No BBR implementation is bundled.
+3. **Controller-independent loss statistics.** `ConnectionStats.PacketsLost`
+   and `BytesLost` are counted in loss recovery (lost ack-eliciting,
+   non-path-probe packets, including MTU probes) rather than inside Cubic,
+   so custom controllers do not report zero losses.
+4. **Datagram outcomes and stream acknowledgment.** An optional
+   `func(DatagramOutcome)` argument to `SendDatagramDeadline` is called
+   exactly once per admitted datagram with `DatagramExpired`,
+   `DatagramPacketized` or `DatagramDiscarded` (connection closed, or too
+   large for a packet without other frames). Admission errors do not call
+   it. It may run before the call returns, outside the queue lock, and must
+   not block or call connection methods. Packetized does not mean sent,
+   acknowledged or delivered. `SendStream.Acknowledged()` closes once all
+   data and the FIN are acknowledged; unlike `Context` it never closes on
+   `Close`, reset or connection shutdown, so also watch the connection
+   context.
+5. **Path MTU revalidation.** `Conn.RevalidatePathMTU()` asynchronously
+   resets the path MTU to 1200 bytes and restarts discovery (where DF is
+   available) without changing the peer address or congestion state. Two
+   loss-detection timeouts above the base size also trigger it, but only
+   while a non-probe packet larger than 1200 bytes is unacknowledged and
+   only if the timeouts are at least one smoothed RTT apart. Any ACK resets
+   the counter. Because delayed ACKs also cause timeouts, such an automatic
+   revalidation is undone if a later ACK covers a full-size packet (or the
+   MTU probe) sent before it; it stands once packets sent after it are
+   acknowledged without one.
+6. **Linux non-GSO send batching.** The send queue drains already-queued
+   packets without extra delay. Without GSO, Linux UDP sockets send them
+   with `sendmmsg` (x/net `WriteBatch`), preserving per-packet ECN. Custom
+   connections must implement `WriteBatch` themselves; their file
+   descriptor is never unwrapped. Other platforms keep individual writes.
+7. **ACK frequency** ([draft-ietf-quic-ack-frequency-11](https://datatracker.ietf.org/doc/draft-ietf-quic-ack-frequency/)).
+   `Config.EnableAckFrequency` advertises `min_ack_delay` (1 ms) and honours
+   ACK_FREQUENCY and IMMEDIATE_ACK frames (ack-eliciting threshold,
+   requested max ack delay, reordering threshold, CE transitions). When both
+   peers support it, `Config.AckFrequencyPolicy` (nil:
+   `DefaultAckFrequencyPolicy`) is evaluated at most once per smoothed RTT
+   after handshake confirmation, and ACK_FREQUENCY frames are sent when the
+   normalized request changes. PTO probes carry IMMEDIATE_ACK. The default
+   policy requests an ACK every quarter of the packets in flight (an eighth
+   in slow start, every 2 in recovery), bounded to 2..16, with a max ack
+   delay of min(RTT/4, 25 ms) and reordering threshold 3. Enabling the
+   extension changes the advertised transport parameters even against
+   peers without support. With it disabled, ACK generation and duplicate
+   handling are unchanged; the only disabled-mode change is that wire
+   durations which would overflow are now rejected.
+8. **Stream reassembly gap budget.** `Config.MaxStreamGaps` raises the
+   per-stream gap limit for high-BDP, reordering paths. Zero keeps
+   upstream's 1000; other values are clamped to 1000..16384 and further
+   bounded by the live receive window (one gap per 1200 bytes). The frame
+   sorter is a linked list, so larger budgets cost linear lookup time; see
+   upstream [#298](https://github.com/quic-go/quic-go/issues/298),
+   [#159](https://github.com/quic-go/quic-go/issues/159) and
+   [#300](https://github.com/quic-go/quic-go/issues/300).
+9. **Initial RTT.** `Config.InitialRTT` (zero, or 1 ms..2 s) seeds the RTT
+   and the pre-sample PTO (twice the estimate), for example from an ICE
+   connectivity check. Zero keeps upstream's 100 ms / 200 ms. A
+   token-restored RTT takes precedence, the first sample replaces the
+   estimate, and migration resets to the default.
+10. **Neutral packet retirement.** Controllers implementing
+    `quic.PacketRetirementHandler` are told when an outstanding packet
+    leaves flight without an ACK or a congestion loss (key discard, PTO
+    probe recycling, Retry, lost MTU probe, path migration), so per-packet
+    state can be released without affecting the model.
+11. **Fork metadata** (this README section, NOTICE, CI, rebase tooling).
+12. **Module rename**, generated by
+    [tools/admrl/rename-module.sh](tools/admrl/rename-module.sh). This is
+    always the last commit and is never edited by hand.
+
+Patches 1 to 10 use upstream's import path, so they can be reviewed against
+upstream and rebased without touching every file.
+
+### Using the fork
+
+```
+GOPRIVATE=github.com/AdmrlOS go get github.com/AdmrlOS/quic-go@v0.65.0-admrl.1
+```
+
+Import the fork path everywhere (`quic`, `http3`, `qlog`, `qlogwriter`,
+`quicvarint`). Fork and upstream types are distinct, so a `replace`
+directive is neither needed nor sufficient for downstream consumers.
+
+### Rebasing onto a new upstream release
+
+[tools/admrl/rebase-upstream.sh](tools/admrl/rebase-upstream.sh) moves the
+patch stack onto a new upstream tag:
+
+```
+tools/admrl/rebase-upstream.sh v0.66.0          # creates admrl/v0.66 locally
+tools/admrl/rebase-upstream.sh v0.65.1 --push   # patch release; pushes the branch
+```
+
+It replays the functional and metadata commits (everything between the
+recorded base and the rename commit) onto the tag, stops with a report on
+the first conflict, regenerates the rename commit, updates
+`tools/admrl/BASE`, and runs `go build`, `go vet` and `go test -short`. It
+never tags, never force-pushes and refuses to overwrite an existing branch
+that differs from its result. The scheduled
+[upstream-rebase workflow](.github/workflows/upstream-rebase.yml) runs it
+weekly and opens a pull request, or an issue if the rebase conflicts.
+
+Before tagging a rebased branch: review each patch against the upstream
+changes in the files it touches, wait for CI on the exact head, then tag
+`vX.Y.Z-admrl.1` on the rename commit.
+
+### CI notes
+
+CI runs on self-hosted Linux x64 runners only. The race integration job
+skips `TestWriteDeadlineSync` and `TestWriteDeadlineAsync`: they use fixed
+1 s waits and also fail on pristine upstream under `-race` on these
+runners. They still run in the non-race jobs. The loopback ACK-frequency
+throughput comparison (`TestAckFrequencyLoopbackThroughput`) is opt-in with
+`QUIC_GO_PERF=1` on a quiet host and never runs under `-race`; the
+deterministic ACK-frequency tests always run. OSS-Fuzz, ClusterFuzzLite,
+Codecov and CodSpeed integrations are removed; the Go fuzz targets remain
+(see [FUZZING.md](FUZZING.md)).

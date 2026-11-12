@@ -1,0 +1,14 @@
+AdmrlOS quic-go
+
+This repository is a fork of quic-go (https://github.com/quic-go/quic-go).
+quic-go is Copyright (c) 2016 the quic-go authors & Google, Inc. and is
+licensed under the MIT License; see LICENSE. All upstream copyright notices
+are retained. The quic-go logo and brand assets in assets/ are excluded from
+the MIT License; see assets/LICENSE.md.
+
+The upstream release this fork is based on is recorded in tools/admrl/BASE.
+The AdmrlOS modifications (see "AdmrlOS patches" in README.md) are
+maintained by Admiral Operations Pty Ltd and are distributed under the same
+MIT License.
+
+This fork is not affiliated with or endorsed by the quic-go maintainers.
