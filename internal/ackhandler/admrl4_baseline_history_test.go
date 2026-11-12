@@ -5,7 +5,7 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/quic-go/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/internal/protocol"
 )
 
 // baselineInterval is an baselineInterval from one PacketNumber to the other

@@ -6,7 +6,7 @@ import (
 	"net"
 	"runtime"
 
-	"github.com/quic-go/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/internal/protocol"
 	"golang.org/x/net/ipv4"
 )
 

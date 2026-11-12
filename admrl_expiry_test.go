@@ -6,10 +6,10 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/quic-go/quic-go/internal/utils"
-	"github.com/quic-go/quic-go/internal/wire"
-	"github.com/quic-go/quic-go/qlog"
-	"github.com/quic-go/quic-go/testutils/events"
+	"github.com/AdmrlOS/quic-go/internal/utils"
+	"github.com/AdmrlOS/quic-go/internal/wire"
+	"github.com/AdmrlOS/quic-go/qlog"
+	"github.com/AdmrlOS/quic-go/testutils/events"
 	"github.com/stretchr/testify/require"
 )
 

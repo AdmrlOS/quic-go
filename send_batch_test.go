@@ -3,7 +3,7 @@ package quic
 import (
 	"testing"
 
-	"github.com/quic-go/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/internal/protocol"
 )
 
 // The batch path is optional, preserving custom sendConn implementations.

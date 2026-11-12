@@ -11,11 +11,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/quic-go/quic-go/internal/protocol"
-	"github.com/quic-go/quic-go/internal/utils"
-	"github.com/quic-go/quic-go/internal/wire"
-	"github.com/quic-go/quic-go/qlog"
-	"github.com/quic-go/quic-go/qlogwriter"
+	"github.com/AdmrlOS/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/internal/utils"
+	"github.com/AdmrlOS/quic-go/internal/wire"
+	"github.com/AdmrlOS/quic-go/qlog"
+	"github.com/AdmrlOS/quic-go/qlogwriter"
 )
 
 // ErrTransportClosed is returned by [Transport.Listen], [Transport.ListenEarly], [Transport.Dial],

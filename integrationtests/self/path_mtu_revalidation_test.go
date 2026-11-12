@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	quic "github.com/quic-go/quic-go"
+	quic "github.com/AdmrlOS/quic-go"
 )
 
 type mtuDropConn struct {

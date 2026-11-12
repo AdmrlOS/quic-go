@@ -11,10 +11,10 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/quic-go/quic-go"
-	"github.com/quic-go/quic-go/http3/qlog"
-	"github.com/quic-go/quic-go/qlogwriter"
-	"github.com/quic-go/quic-go/quicvarint"
+	"github.com/AdmrlOS/quic-go"
+	"github.com/AdmrlOS/quic-go/http3/qlog"
+	"github.com/AdmrlOS/quic-go/qlogwriter"
+	"github.com/AdmrlOS/quic-go/quicvarint"
 )
 
 const maxQuarterStreamID = 1<<60 - 1

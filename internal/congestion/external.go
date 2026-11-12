@@ -3,9 +3,9 @@ package congestion
 import (
 	"time"
 
-	"github.com/quic-go/quic-go/internal/monotime"
-	"github.com/quic-go/quic-go/internal/protocol"
-	"github.com/quic-go/quic-go/internal/utils"
+	"github.com/AdmrlOS/quic-go/internal/monotime"
+	"github.com/AdmrlOS/quic-go/internal/protocol"
+	"github.com/AdmrlOS/quic-go/internal/utils"
 )
 
 // RTTStats provides read-only, live RTT estimates. Access only from controller callbacks.
