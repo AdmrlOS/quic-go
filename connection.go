@@ -177,7 +177,14 @@ type Conn struct {
 	packer        packer
 	mtuDiscoverer *mtuFinder // initialized after the first write at the configured Initial size
 
-	maxPayloadSizeEstimate atomic.Uint32
+	pathMTURevalidation     atomic.Bool
+	mtuBlackholeTimeouts    int
+	mtuBlackholeLastTimeout monotime.Time
+	mtuLargePacketSinceAck  bool                  // a non-probe packet above the base size was sent since the last 1-RTT ACK
+	mtuLargePacketRanges    []wire.AckRange       // packet numbers of these packets
+	mtuProbePN              protocol.PacketNumber // of the last MTU probe packet sent
+	mtuBlackholeUndo        *mtuBlackholeUndo
+	maxPayloadSizeEstimate  atomic.Uint32
 
 	initialStream       *initialCryptoStream
 	handshakeStream     *cryptoStream
@@ -678,10 +685,15 @@ runLoop:
 			}
 		}
 
+		c.applyPathMTURevalidation()
+
 		// Check for loss detection timeout.
 		// This could cause packets to be declared lost, and retransmissions to be enqueued.
 		now := monotime.Now()
 		if timeout := c.sentPacketHandler.GetLossDetectionTimeout(); !timeout.IsZero() && !timeout.After(now) {
+			if c.noteLossDetectionTimeoutForMTU(now) {
+				c.revalidatePathMTUForBlackhole()
+			}
 			if err := c.sentPacketHandler.OnLossDetectionTimeout(now); err != nil {
 				c.setCloseError(&closeError{err: err})
 				break runLoop
@@ -2236,6 +2248,11 @@ func (c *Conn) handleAckFrame(frame *wire.AckFrame, encLevel protocol.Encryption
 			return err
 		}
 	}
+	c.maybeUndoMTUBlackholeRevalidation(frame)
+	c.mtuBlackholeTimeouts = 0
+	c.mtuBlackholeLastTimeout = 0
+	c.mtuLargePacketSinceAck = false
+	c.mtuLargePacketRanges = c.mtuLargePacketRanges[:0]
 	// If one of the acknowledged packets was a Path MTU probe packet, this might have increased the Path MTU estimate.
 	if c.mtuDiscoverer != nil {
 		mtu := c.mtuDiscoverer.CurrentSize()
@@ -2842,6 +2859,7 @@ func (c *Conn) appendOneShortHeaderPacket(buf *packetBuffer, maxSize protocol.By
 }
 
 func (c *Conn) registerPackedShortHeaderPacket(p shortHeaderPacket, ecn protocol.ECN, now monotime.Time) {
+	c.noteSentPacketSizeForMTU(p.PacketNumber, p.Length, p.IsPathMTUProbePacket, p.IsPathProbePacket)
 	if p.IsPathProbePacket {
 		c.sentPacketHandler.SentPacket(
 			now,
@@ -2910,6 +2928,7 @@ func (c *Conn) sendPackedCoalescedPacket(packet *coalescedPacket, ecn protocol.E
 		}
 	}
 	if p := packet.shortHdrPacket; p != nil {
+		c.noteSentPacketSizeForMTU(p.PacketNumber, p.Length, p.IsPathMTUProbePacket, p.IsPathProbePacket)
 		if c.firstAckElicitingPacketAfterIdleSentTime.IsZero() && p.IsAckEliciting() {
 			c.firstAckElicitingPacketAfterIdleSentTime = now
 		}
