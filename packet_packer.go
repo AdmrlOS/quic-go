@@ -769,8 +769,8 @@ func (p *packetPacker) composeNextPacket(
 		switch pl.frames[i].Frame.(type) {
 		case *wire.DatagramFrame:
 			// DATAGRAM frames are never retransmitted.
-		case *wire.PathChallengeFrame, *wire.PathResponseFrame:
-			// PATH_CHALLENGE and PATH_RESPONSE are never retransmitted.
+		case *wire.PathChallengeFrame, *wire.PathResponseFrame, *wire.ImmediateAckFrame:
+			// PATH_CHALLENGE, PATH_RESPONSE and IMMEDIATE_ACK are never retransmitted.
 		default:
 			// we might be packing a 0-RTT packet, but we need to use the 1-RTT ack handler anyway
 			pl.frames[i].Handler = p.retransmissionQueue.AckHandler(protocol.Encryption1RTT)

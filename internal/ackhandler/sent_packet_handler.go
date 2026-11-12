@@ -127,6 +127,9 @@ type sentPacketHandler struct {
 	// The alarm timeout
 	alarm alarmTimer
 
+	// number of ack-eliciting packets sent, used to choose an ACK frequency to request (CongestionInfo)
+	ackElicitingPacketsSent uint64
+
 	enableECN  bool
 	ecnTracker ecnHandler
 
@@ -347,6 +350,7 @@ func (h *sentPacketHandler) SentPacket(
 		return
 	}
 	if isAckEliciting {
+		h.ackElicitingPacketsSent++
 		pnSpace.lastAckElicitingPacketTime = t
 		h.bytesInFlight += size
 		p.includedInBytesInFlight = true
@@ -1292,6 +1296,23 @@ func (h *sentPacketHandler) MigratedPath(now monotime.Time, initialMaxDatagramSi
 	}
 	h.qlogRecoveryParametersSet(true)
 	h.setLossDetectionTimer(now)
+}
+
+// CongestionInfo exposes the congestion window and phase, used to choose an ACK frequency to request from the peer.
+func (h *sentPacketHandler) CongestionInfo() CongestionInfo {
+	return CongestionInfo{
+		CongestionWindow:        h.congestion.GetCongestionWindow(),
+		InSlowStart:             h.congestion.InSlowStart(),
+		InRecovery:              h.congestion.InRecovery(),
+		AckElicitingPacketsSent: h.ackElicitingPacketsSent,
+	}
+}
+
+// CongestionInfo is a snapshot of the sender's state, see sentPacketHandler.CongestionInfo.
+type CongestionInfo struct {
+	CongestionWindow        protocol.ByteCount
+	InSlowStart, InRecovery bool
+	AckElicitingPacketsSent uint64
 }
 
 // OnAppLimited reports that packetization ran out of application data.

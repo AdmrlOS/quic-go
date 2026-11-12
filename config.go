@@ -125,6 +125,8 @@ func populateConfig(config *Config) *Config {
 		TokenStore:                       config.TokenStore,
 		EnableDatagrams:                  config.EnableDatagrams,
 		CongestionControl:                config.CongestionControl,
+		EnableAckFrequency:               config.EnableAckFrequency,
+		AckFrequencyPolicy:               config.AckFrequencyPolicy,
 		InitialPacketSize:                config.InitialPacketSize,
 		DisablePathMTUDiscovery:          config.DisablePathMTUDiscovery,
 		EnableStreamResetPartialDelivery: config.EnableStreamResetPartialDelivery,
