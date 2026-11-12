@@ -8,6 +8,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/quic-go/quic-go/internal/congestion"
+
 	"github.com/quic-go/quic-go/internal/handshake"
 	"github.com/quic-go/quic-go/internal/protocol"
 	"github.com/quic-go/quic-go/qlogwriter"
@@ -102,8 +104,20 @@ type ConnectionIDGenerator interface {
 	ConnectionIDLen() int
 }
 
+// CongestionController is a per-connection congestion policy. See its method contract.
+type CongestionController = congestion.Controller
+
+// CongestionRTTStats exposes live RTT estimates to congestion controllers.
+type CongestionRTTStats = congestion.RTTStats
+
+// CongestionControlFactory constructs a controller using live RTT stats and initial MTU.
+type CongestionControlFactory = congestion.Factory
+
 // Config contains all configuration data needed for a QUIC server or client.
 type Config struct {
+	// CongestionControl is called once per connection. Nil (or a nil result) keeps
+	// upstream Reno/Cubic unchanged. The connection retains quic-go's pacer.
+	CongestionControl CongestionControlFactory
 	// GetConfigForClient is called for incoming connections.
 	// If the error is not nil, the connection attempt is refused.
 	GetConfigForClient func(info *ClientInfo) (*Config, error)

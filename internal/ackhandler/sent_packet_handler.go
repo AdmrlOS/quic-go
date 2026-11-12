@@ -112,9 +112,10 @@ type sentPacketHandler struct {
 
 	bytesInFlight protocol.ByteCount
 
-	congestion congestion.SendAlgorithmWithDebugInfos
-	rttStats   *utils.RTTStats
-	connStats  *utils.ConnectionStats
+	customCongestion bool
+	congestion       congestion.SendAlgorithmWithDebugInfos
+	rttStats         *utils.RTTStats
+	connStats        *utils.ConnectionStats
 
 	// The number of times a PTO has been sent without receiving an ack.
 	ptoCount uint32
@@ -151,8 +152,9 @@ func NewSentPacketHandler(
 	pers protocol.Perspective,
 	qlogger qlogwriter.Recorder,
 	logger utils.Logger,
+	factories ...congestion.Factory,
 ) SentPacketHandler {
-	congestion := congestion.NewCubicSender(
+	var algorithm congestion.SendAlgorithmWithDebugInfos = congestion.NewCubicSender(
 		congestion.DefaultClock{},
 		rttStats,
 		connStats,
@@ -161,7 +163,15 @@ func NewSentPacketHandler(
 		qlogger,
 	)
 
+	custom := false
+	if len(factories) > 0 && factories[0] != nil {
+		if c := congestion.NewExternal(factories[0], rttStats, initialMaxDatagramSize); c != nil {
+			algorithm = c
+			custom = true
+		}
+	}
 	h := &sentPacketHandler{
+		customCongestion:               custom,
 		peerCompletedAddressValidation: pers == protocol.PerspectiveServer,
 		peerAddressValidated:           pers == protocol.PerspectiveClient || clientAddressValidated,
 		pns:                            newPacketNumberGenerator(initialPN, skipPacketInitialPeriod, skipPacketMaxPeriod),
@@ -178,7 +188,7 @@ func NewSentPacketHandler(
 		lostPackets:        *newLostPacketTracker(),
 		rttStats:           rttStats,
 		connStats:          connStats,
-		congestion:         congestion,
+		congestion:         algorithm,
 		ignorePacketsBelow: ignorePacketsBelow,
 		perspective:        pers,
 		qlogger:            qlogger,
@@ -1023,6 +1033,9 @@ func (h *sentPacketHandler) OnLossDetectionTimeout(now monotime.Time) error {
 	// When OnLossDetectionTimeout is called, we therefore need to make sure that there are
 	// actually packets outstanding.
 	if h.bytesInFlight == 0 && !h.peerCompletedAddressValidation {
+		if h.customCongestion {
+			h.congestion.OnRetransmissionTimeout(true)
+		}
 		h.ptoCount++
 		h.numProbesToSend++
 		if h.initialPackets != nil {
@@ -1042,6 +1055,9 @@ func (h *sentPacketHandler) OnLossDetectionTimeout(now monotime.Time) error {
 	ps := h.getPacketNumberSpace(encLevel.PacketNumberSpace())
 	if ps.numOutstanding == 0 && (encLevel != protocol.Encryption1RTT || !h.hist.HasOutstandingPathProbes()) && !h.peerCompletedAddressValidation {
 		return nil
+	}
+	if h.customCongestion {
+		h.congestion.OnRetransmissionTimeout(true)
 	}
 	h.ptoCount++
 	if h.logger.Debug() {
@@ -1107,6 +1123,9 @@ func (h *sentPacketHandler) PopPacketNumber(space protocol.PacketNumberSpace) pr
 }
 
 func (h *sentPacketHandler) SendMode(now monotime.Time) SendMode {
+	if h.customCongestion {
+		h.connStats.CongestionWindow.Store(uint64(h.congestion.GetCongestionWindow()))
+	}
 	numTrackedPackets := h.hist.Len()
 
 	if h.isAmplificationLimited() {
@@ -1257,14 +1276,25 @@ func (h *sentPacketHandler) MigratedPath(now monotime.Time, initialMaxDatagramSi
 	for pn := range h.hist.PathProbes() {
 		h.hist.RemovePathProbe(pn)
 	}
-	h.congestion = congestion.NewCubicSender(
-		congestion.DefaultClock{},
-		h.rttStats,
-		h.connStats,
-		initialMaxDatagramSize,
-		true, // use Reno
-		h.qlogger,
-	)
+	if h.customCongestion {
+		h.congestion.SetMaxDatagramSize(initialMaxDatagramSize)
+	} else {
+		h.congestion = congestion.NewCubicSender(
+			congestion.DefaultClock{},
+			h.rttStats,
+			h.connStats,
+			initialMaxDatagramSize,
+			true, // use Reno
+			h.qlogger,
+		)
+	}
 	h.qlogRecoveryParametersSet(true)
 	h.setLossDetectionTimer(now)
+}
+
+// OnAppLimited reports that packetization ran out of application data.
+func (h *sentPacketHandler) OnAppLimited() {
+	if c, ok := h.congestion.(interface{ OnAppLimited(protocol.ByteCount) }); ok {
+		c.OnAppLimited(h.bytesInFlight)
+	}
 }
