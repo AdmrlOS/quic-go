@@ -139,6 +139,11 @@ type Config struct {
 	// Additionally, if the handshake doesn't complete in twice this time, the connection attempt is also aborted.
 	// If this value is zero, the timeout is set to 5 seconds.
 	HandshakeIdleTimeout time.Duration
+	// InitialRTT seeds RTT estimation before the first measured sample (RFC 9002,
+	// section 6.2.2). Zero retains upstream's 100ms estimate and 200ms PTO.
+	// Nonzero values must be between 1ms and 2s. Restored token RTTs take precedence.
+	InitialRTT time.Duration
+
 	// MaxIdleTimeout is the maximum duration that may pass without any incoming network activity.
 	// The actual value for the idle timeout is the minimum of this value and the peer's.
 	// This value only applies after the handshake has completed.

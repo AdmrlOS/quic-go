@@ -327,7 +327,9 @@ var newConnection = func(
 		connIDGenerator,
 	)
 	s.preSetup(&w.pathReceiver)
-	s.rttStats.SetInitialRTT(rtt)
+	if conf.InitialRTT == 0 || rtt > 0 {
+		s.rttStats.SetInitialRTT(rtt)
+	}
 	s.sentPacketHandler = ackhandler.NewSentPacketHandler(
 		0,
 		s.config.initialPacketSize(),
@@ -551,6 +553,9 @@ func (c *Conn) preSetup(r *pathReceiver) {
 		c.config.EnableAckFrequency,
 	)
 	c.rttStats = utils.NewRTTStats()
+	if c.config.InitialRTT != 0 {
+		c.rttStats.SetConfiguredInitialRTT(c.config.InitialRTT)
+	}
 	c.connFlowController = newConnectionFlowController(
 		protocol.ByteCount(c.config.InitialConnectionReceiveWindow),
 		protocol.ByteCount(c.config.MaxConnectionReceiveWindow),

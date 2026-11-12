@@ -33,6 +33,9 @@ func validateConfig(config *Config) error {
 	if config == nil {
 		return nil
 	}
+	if config.InitialRTT != 0 && (config.InitialRTT < time.Millisecond || config.InitialRTT > 2*time.Second) {
+		return fmt.Errorf("InitialRTT must be zero or between 1ms and 2s")
+	}
 	if config.MaxStreamGaps != 0 {
 		config.MaxStreamGaps = min(max(config.MaxStreamGaps, 1000), 16384)
 	}
@@ -114,6 +117,7 @@ func populateConfig(config *Config) *Config {
 	return &Config{
 		GetConfigForClient:               config.GetConfigForClient,
 		Versions:                         versions,
+		InitialRTT:                       config.InitialRTT,
 		HandshakeIdleTimeout:             handshakeIdleTimeout,
 		MaxIdleTimeout:                   idleTimeout,
 		KeepAlivePeriod:                  config.KeepAlivePeriod,
