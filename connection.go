@@ -793,6 +793,8 @@ func (c *Conn) ConnectionState() ConnectionState {
 
 // ConnectionStats contains statistics about the QUIC connection
 type ConnectionStats struct {
+	// DatagramsExpired counts admitted datagrams discarded at packetization.
+	DatagramsExpired uint64
 	// MinRTT is the estimate of the minimum RTT observed on the active network
 	// path.
 	MinRTT time.Duration
@@ -838,11 +840,16 @@ type ConnectionStats struct {
 // ConnectionStats returns statistics about the connection.
 // It can be called concurrently with other connection operations.
 func (c *Conn) ConnectionStats() ConnectionStats {
+	var expired uint64
+	if c.datagramQueue != nil {
+		expired = c.datagramQueue.expired.Load()
+	}
 	return ConnectionStats{
-		MinRTT:        c.rttStats.MinRTT(),
-		LatestRTT:     c.rttStats.LatestRTT(),
-		SmoothedRTT:   c.rttStats.SmoothedRTT(),
-		MeanDeviation: c.rttStats.MeanDeviation(),
+		DatagramsExpired: expired,
+		MinRTT:           c.rttStats.MinRTT(),
+		LatestRTT:        c.rttStats.LatestRTT(),
+		SmoothedRTT:      c.rttStats.SmoothedRTT(),
+		MeanDeviation:    c.rttStats.MeanDeviation(),
 
 		CongestionWindow: c.connStats.CongestionWindow.Load(),
 
@@ -3142,6 +3149,13 @@ func (c *Conn) recordStreamPriorityUpdated(id protocol.StreamID, urgency int8, i
 // In addition, a datagram may be dropped before being sent out if the available packet size suddenly decreases.
 // If the payload is too large to be sent at the current time, a [DatagramTooLargeError] is returned.
 func (c *Conn) SendDatagram(p []byte) error {
+	return c.SendDatagramDeadline(context.Background(), p, time.Time{})
+}
+
+// SendDatagramDeadline queues a datagram until ctx is canceled or expiry is reached.
+// Zero expiry means no deadline. Admitted frames expire at packetization; packets
+// already packetized or queued in the network cannot be retracted.
+func (c *Conn) SendDatagramDeadline(ctx context.Context, p []byte, expiry time.Time) error {
 	if !c.supportsDatagrams() {
 		return errors.New("datagram support disabled")
 	}
@@ -3158,7 +3172,7 @@ func (c *Conn) SendDatagram(p []byte) error {
 	}
 	f.Data = make([]byte, len(p))
 	copy(f.Data, p)
-	return c.datagramQueue.Add(f)
+	return c.datagramQueue.AddContext(ctx, f, expiry)
 }
 
 // ReceiveDatagram gets a message received in a QUIC datagram, as specified in RFC 9221.
