@@ -87,16 +87,30 @@ func (h *sendQueue) Run() error {
 			// make sure that all queued packets are actually sent out
 			shouldClose = true
 		case e := <-h.queue:
-			if err := h.conn.Write(e.buf.Data, e.gsoSize, e.ecn); err != nil {
-				// This additional check enables:
-				// 1. Checking for "datagram too large" message from the kernel, as such,
-				// 2. Path MTU discovery,and
-				// 3. Eventual detection of loss PingFrame.
+			entries := []queueEntry{e}
+			if e.gsoSize == 0 {
+				for len(entries) < sendQueueCapacity && len(h.queue) > 0 {
+					entries = append(entries, <-h.queue)
+				}
+			}
+			var err error
+			if batch, ok := h.conn.(interface{ WriteBatch([]queueEntry) error }); ok && len(entries) > 1 {
+				err = batch.WriteBatch(entries)
+			} else {
+				for _, entry := range entries {
+					if err = h.conn.Write(entry.buf.Data, entry.gsoSize, entry.ecn); err != nil {
+						break
+					}
+				}
+			}
+			for _, entry := range entries {
+				entry.buf.Release()
+			}
+			if err != nil {
 				if !isSendMsgSizeErr(err) {
 					return err
 				}
 			}
-			e.buf.Release()
 			select {
 			case h.available <- struct{}{}:
 			default:
