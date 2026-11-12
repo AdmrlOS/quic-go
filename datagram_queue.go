@@ -104,7 +104,15 @@ func (h *datagramQueue) AddContext(ctx context.Context, f *wire.DatagramFrame, e
 // If actually sent out, Pop needs to be called before the next call to Peek.
 func (h *datagramQueue) Peek() *wire.DatagramFrame {
 	h.sendMx.Lock()
-	defer h.sendMx.Unlock()
+	var expired []*wire.DatagramFrame
+	defer func() {
+		h.sendMx.Unlock()
+		for _, f := range expired {
+			if f.OnOutcome != nil {
+				f.OnOutcome(uint8(DatagramExpired))
+			}
+		}
+	}()
 	for !h.sendQueue.Empty() {
 		f := h.sendQueue.PeekFront()
 		if f.ExpiresAt.IsZero() || time.Now().Before(f.ExpiresAt) {
@@ -112,6 +120,7 @@ func (h *datagramQueue) Peek() *wire.DatagramFrame {
 		}
 		_ = h.sendQueue.PopFront()
 		h.expired.Add(1)
+		expired = append(expired, f)
 		if h.qlogger != nil {
 			h.qlogger.RecordEvent(qlog.DatagramDropped{Direction: qlog.DirectionSending, Raw: qlog.RawInfo{Length: len(f.Data), PayloadLength: qlog.OmitLength}, Trigger: "expired"})
 		}
@@ -123,10 +132,17 @@ func (h *datagramQueue) Peek() *wire.DatagramFrame {
 	return nil
 }
 
-func (h *datagramQueue) Pop() {
+func (h *datagramQueue) Pop() { h.pop(DatagramPacketized) }
+
+func (h *datagramQueue) pop(outcome DatagramOutcome) {
 	h.sendMx.Lock()
-	defer h.sendMx.Unlock()
-	_ = h.sendQueue.PopFront()
+	f := h.sendQueue.PopFront()
+	defer func() {
+		h.sendMx.Unlock()
+		if f.OnOutcome != nil {
+			f.OnOutcome(uint8(outcome))
+		}
+	}()
 	select {
 	case h.sent <- struct{}{}:
 	default:
@@ -189,6 +205,17 @@ func (h *datagramQueue) Receive(ctx context.Context) ([]byte, error) {
 }
 
 func (h *datagramQueue) CloseWithError(e error) {
+	h.sendMx.Lock()
 	h.closeErr = e
 	close(h.closed)
+	var discarded []*wire.DatagramFrame
+	for !h.sendQueue.Empty() {
+		discarded = append(discarded, h.sendQueue.PopFront())
+	}
+	h.sendMx.Unlock()
+	for _, f := range discarded {
+		if f.OnOutcome != nil {
+			f.OnOutcome(uint8(DatagramDiscarded))
+		}
+	}
 }
